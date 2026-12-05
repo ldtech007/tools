@@ -34,6 +34,9 @@ export function parseTimestamp(raw: string): number | null {
   const hours = m[1] ? parseInt(m[1], 10) : 0;
   const mins = parseInt(m[2], 10);
   const secs = parseInt(m[3], 10);
+  // Minutes and seconds must be real clock values — otherwise a line like
+  // "99:99:99,999" would silently become a cue hours into the future.
+  if (mins >= 60 || secs >= 60) return null;
   // 2-digit fraction = centiseconds (ASS), 3-digit = milliseconds.
   const frac = m[4].length === 2 ? parseInt(m[4], 10) * 10 : parseInt(m[4], 10);
   return ((hours * 60 + mins) * 60 + secs) * 1000 + frac;
