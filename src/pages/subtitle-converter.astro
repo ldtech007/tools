@@ -1,0 +1,270 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const title = 'Free Subtitle Converter: SRT, VTT and ASS — ldtiger Tools';
+const description = 'Convert SRT, VTT and ASS subtitles free in your browser. Shift the timing, preview the result and download. Your file never leaves your device. No sign-up.';
+---
+<Layout title={title} description={description} path="/subtitle-converter/">
+<div class="wrap">
+  <div style="max-width:820px;margin-top:26px">
+    <span class="pill"><span class="dot"></span> Free tool · Runs in your browser</span>
+    <h1 style="margin-top:16px">Subtitle Converter</h1>
+    <p class="dek">Convert SRT, VTT and ASS subtitle files, shift the timing if the
+    captions drift, and download the result. Everything happens on this page —
+    your file is never uploaded to a server.</p>
+  </div>
+
+  <div class="tc-card">
+    <div class="tc-drop" id="dropZone" role="button" tabindex="0" aria-label="Drop a subtitle file here, or click to choose one">
+      <strong>Drop an .srt, .vtt or .ass file here</strong>
+      <span>or click to choose a file — you can also paste the text below</span>
+      <span class="tc-file" id="fileName"></span>
+    </div>
+    <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.txt" hidden />
+    <label class="tc-label" for="pasteInput">…or paste subtitle text</label>
+    <textarea id="pasteInput" class="tc-area" rows="6" spellcheck="false"
+      placeholder={"1\n00:00:01,000 --> 00:00:03,500\nHello, world."}></textarea>
+    <div class="tc-row">
+      <button class="btn btn-ghost" type="button" id="sampleBtn">Load a sample</button>
+      <button class="btn btn-ghost" type="button" id="clearBtn">Clear</button>
+      <span class="tc-status" id="statusLine">No file yet.</span>
+    </div>
+
+    <div class="tc-controls">
+      <div class="tc-field">
+        <label for="outputFormat">Convert to</label>
+        <select id="outputFormat">
+          <option value="srt">SRT (.srt)</option>
+          <option value="vtt">WebVTT (.vtt)</option>
+          <option value="ass">ASS (.ass)</option>
+        </select>
+      </div>
+      <div class="tc-field">
+        <label for="shiftSeconds">Shift timing (seconds)</label>
+        <input type="number" id="shiftSeconds" step="0.1" value="0" />
+      </div>
+      <div class="tc-field">
+        <label for="shiftMs">Shift timing (milliseconds)</label>
+        <input type="number" id="shiftMs" step="50" value="0" />
+      </div>
+      <div class="tc-field tc-presets">
+        <span class="tc-preset-label">Quick shift</span>
+        <div>
+          <button type="button" class="chip" data-shift="-1000">−1s</button>
+          <button type="button" class="chip" data-shift="-500">−0.5s</button>
+          <button type="button" class="chip" data-shift="500">+0.5s</button>
+          <button type="button" class="chip" data-shift="1000">+1s</button>
+        </div>
+      </div>
+    </div>
+    <p class="tc-hint">Positive numbers make captions appear later, negative numbers earlier.
+    Use it when every line is out of sync by the same amount.</p>
+
+    <div class="tc-warnings" id="warningBox" hidden></div>
+    <label class="tc-label" for="preview">Preview</label>
+    <textarea id="preview" class="tc-area tc-preview" rows="12" readonly spellcheck="false"
+      placeholder="The converted subtitles will appear here."></textarea>
+    <div class="tc-row">
+      <button class="btn btn-grad" type="button" id="downloadBtn" disabled>Download converted file</button>
+      <span class="tc-status" id="cueCount"></span>
+    </div>
+    <p class="tc-privacy">Private by design: conversion runs in your browser with JavaScript.
+    Nothing is uploaded, stored or tracked — close the tab and the file is gone.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div>
+      <h3>Add your subtitle file</h3>
+      <p>Drop an .srt, .vtt, .ass or .ssa file onto the box, pick it from your
+      device, or paste the text in. The format is detected from the file itself,
+      so a misnamed extension is fine.</p>
+    </div></div>
+    <div class="step"><div class="step-num">2</div><div>
+      <h3>Pick the output format and fix the timing</h3>
+      <p>Choose SRT, VTT or ASS. If every caption shows up a little early or late,
+      enter that offset once — in seconds or milliseconds — and it is applied to
+      every cue. The preview updates as you type.</p>
+    </div></div>
+    <div class="step"><div class="step-num">3</div><div>
+      <h3>Check the preview, then download</h3>
+      <p>Skipped or broken cues are listed above the preview, so a damaged file
+      does not silently lose lines. Download keeps your original file name with
+      the new extension.</p>
+    </div></div>
+  </div>
+
+  <section style="max-width:760px;margin:36px 0">
+    <h2 style="font-size:32px;margin-bottom:14px">Which format do you need?</h2>
+    <p style="color:var(--muted)"><strong style="color:var(--ink)">SRT</strong> is the plain,
+    universal one. Video editors, TVs and most players read it, and YouTube accepts it.
+    Pick SRT when you just need the words and the timings, with no styling.</p>
+    <p style="color:var(--muted)"><strong style="color:var(--ink)">WebVTT</strong> is SRT's web
+    cousin — same idea, but made for browsers and HTML5 players, with a dot in the
+    timestamps instead of a comma. Pick VTT for websites and online courses.</p>
+    <p style="color:var(--muted)"><strong style="color:var(--ink)">ASS / SSA</strong> is the
+    format fansub groups use because it can carry fonts, colours and on-screen
+    placement. Converting ASS to SRT or VTT keeps the words and timings but drops
+    that styling — there is nowhere for it to go in the simpler formats. This tool
+    writes one clean default style when you convert into ASS.</p>
+  </section>
+
+  <div class="callout">
+    <h3>Need live subtitles while you watch?</h3>
+    <p>This tool fixes files you already have. If you want subtitles generated and
+    translated live, over the video you are watching right now, have a look at
+    <a href="https://sublive.ldtiger.com" target="_blank" rel="noopener">SubLive</a>.</p>
+  </div>
+
+  <div class="faq">
+    <h2>FAQ</h2>
+    <details><summary>Is this converter really free?<span>+</span></summary>
+      <p>Yes. It runs entirely in your browser, so there is no server cost to pass on — no sign-up, no file limit, no watermark.</p></details>
+    <details><summary>Is my subtitle file uploaded anywhere?<span>+</span></summary>
+      <p>No. The file is read by JavaScript on this page and never leaves your device. That also makes it safe for unreleased episodes and private recordings.</p></details>
+    <details><summary>My captions are all a few seconds late. Can this fix that?<span>+</span></summary>
+      <p>Yes — that is what the timing shift is for. If the whole file is off by the same amount, enter the difference once (for example +2.5 seconds if captions appear 2.5 seconds too early) and every cue moves together. If the drift grows over time instead, that is a frame-rate mismatch, which a fixed shift cannot fix.</p></details>
+    <details><summary>What happens to ASS styles and fonts?<span>+</span></summary>
+      <p>SRT and VTT cannot hold ASS styling, so converting out of ASS keeps the text and timings and drops fonts, colours and positioning. Converting into ASS wraps your text in a single default style, which you can then restyle in an editor like Aegisub.</p></details>
+    <details><summary>Can it translate subtitles or make them from a video?<span>+</span></summary>
+      <p>Not this tool — it converts and re-times files that already exist. For subtitles generated and translated live while a video plays, see <a href="https://sublive.ldtiger.com" target="_blank" rel="noopener">SubLive</a>.</p></details>
+  </div>
+</div>
+
+<style>
+.tc-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px;max-width:820px;margin:8px 0 12px}
+.tc-drop{border:2px dashed var(--line);border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.tc-drop strong{font-size:18px}
+.tc-drop span{color:var(--muted);font-size:14px}
+.tc-drop.drag{border-color:var(--brand);background:var(--brand-soft)}
+.tc-drop .tc-file{color:var(--brand);font-weight:700}
+.tc-label{display:block;font-weight:700;margin:18px 0 8px;font-size:15px}
+.tc-area{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;background:var(--bg);color:var(--ink);resize:vertical}
+.tc-area:focus{outline:2px solid var(--brand);outline-offset:1px}
+.tc-preview{background:var(--surface)}
+.tc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.tc-status{color:var(--muted);font-size:14px;font-weight:600}
+.tc-controls{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+@media(max-width:640px){.tc-controls{grid-template-columns:1fr}}
+.tc-field label,.tc-preset-label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.tc-field select,.tc-field input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;font-family:inherit;background:var(--bg);color:var(--ink);min-height:44px}
+.tc-presets .chip{margin-right:6px;padding:8px 14px;font-size:13px}
+.tc-hint{color:var(--muted);font-size:14px;margin:10px 0 0}
+.tc-warnings{background:#FFF6DB;border:1px solid #F0D98A;color:#5C4A00;border-radius:14px;padding:14px 18px;font-size:14px;margin-top:18px;white-space:pre-line}
+@media (prefers-color-scheme: dark){.tc-warnings{background:#2E2A14;border-color:#5A5225;color:#F5E6A8}}
+.tc-privacy{color:var(--muted);font-size:13.5px;margin:16px 0 0}
+</style>
+
+<script>
+import { parseSubtitles, serialize } from '../lib/subtitles.ts';
+
+const $ = (id) => document.getElementById(id);
+const dropZone = $('dropZone'), fileInput = $('fileInput'), pasteInput = $('pasteInput');
+const preview = $('preview'), outFmt = $('outputFormat'), warnBox = $('warningBox');
+const shiftSec = $('shiftSeconds'), shiftMs = $('shiftMs');
+const statusLine = $('statusLine'), cueCount = $('cueCount'), fileNameEl = $('fileName');
+const downloadBtn = $('downloadBtn');
+
+let cues = [];
+let parseWarnings = [];
+let baseName = 'subtitles';
+let currentText = '';
+
+function currentShift() { return parseInt(shiftMs.value, 10) || 0; }
+
+function setShift(ms) {
+  shiftMs.value = String(Math.round(ms));
+  shiftSec.value = String(Math.round(ms) / 1000);
+  render();
+}
+
+function render() {
+  const extra = [];
+  if (!cues.length) {
+    preview.value = '';
+    cueCount.textContent = '';
+    downloadBtn.disabled = true;
+  } else {
+    const out = serialize(cues, outFmt.value, currentShift());
+    preview.value = out.text;
+    currentText = out.text;
+    cueCount.textContent = `${cues.length} cues → ${outFmt.value.toUpperCase()}`;
+    if (out.clamped) extra.push(`${out.clamped} cue(s) would have started before 0 and were clamped to 00:00:00.`);
+    downloadBtn.disabled = false;
+  }
+  const all = [...parseWarnings, ...extra];
+  warnBox.hidden = !all.length;
+  warnBox.textContent = all.length ? 'Heads up:\n• ' + all.join('\n• ') : '';
+}
+
+function loadSource(text, name) {
+  const r = parseSubtitles(text, name || '');
+  cues = r.cues;
+  parseWarnings = r.warnings;
+  if (name) baseName = name.replace(/\.[^.]+$/, '') || 'subtitles';
+  statusLine.textContent = r.format
+    ? `Detected format: ${r.format.toUpperCase()} · ${r.cues.length} cues`
+    : 'Could not read that as a subtitle file.';
+  if (r.format && outFmt.value === r.format) {
+    outFmt.value = r.format === 'srt' ? 'vtt' : 'srt';
+  }
+  render();
+}
+
+function readFile(file) {
+  if (!file) return;
+  fileNameEl.textContent = file.name;
+  file.text().then((t) => { pasteInput.value = t; loadSource(t, file.name); });
+}
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+fileInput.addEventListener('change', () => readFile(fileInput.files[0]));
+['dragover', 'dragenter'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag'); }));
+['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag'); }));
+dropZone.addEventListener('drop', (e) => readFile(e.dataTransfer.files[0]));
+pasteInput.addEventListener('input', () => { fileNameEl.textContent = ''; loadSource(pasteInput.value, ''); });
+
+outFmt.addEventListener('change', render);
+shiftSec.addEventListener('input', () => setShift((parseFloat(shiftSec.value) || 0) * 1000));
+shiftMs.addEventListener('input', () => setShift(parseInt(shiftMs.value, 10) || 0));
+document.querySelectorAll('[data-shift]').forEach((b) =>
+  b.addEventListener('click', () => setShift(currentShift() + parseInt(b.dataset.shift, 10))));
+
+const SAMPLE = `1
+00:00:01,000 --> 00:00:03,500
+Hello, and welcome back.
+
+2
+00:00:04,000 --> 00:00:06,800
+In this episode, we finally
+leave the city behind.
+
+3
+00:00:07,200 --> 00:00:09,900
+Try shifting the timing by +1 second
+and converting to VTT or ASS.
+`;
+$('sampleBtn').addEventListener('click', () => {
+  pasteInput.value = SAMPLE;
+  fileNameEl.textContent = '';
+  baseName = 'sample';
+  loadSource(SAMPLE, 'sample.srt');
+});
+$('clearBtn').addEventListener('click', () => {
+  pasteInput.value = ''; fileNameEl.textContent = ''; cues = []; parseWarnings = [];
+  statusLine.textContent = 'No file yet.'; render();
+});
+
+const MIME = { srt: 'text/plain;charset=utf-8', vtt: 'text/vtt;charset=utf-8', ass: 'text/plain;charset=utf-8' };
+downloadBtn.addEventListener('click', () => {
+  const fmt = outFmt.value;
+  const blob = new Blob([currentText], { type: MIME[fmt] });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${baseName}.${fmt}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+render();
+</script>
+</Layout>
