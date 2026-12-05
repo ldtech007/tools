@@ -1,0 +1,350 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Subscribe from '../components/Subscribe.astro';
+
+const title = 'Free Bilingual Subtitle Merger: Combine Two Languages in One File — ldtiger Tools';
+const description = 'Merge two subtitle files — for example Chinese and English — into one bilingual file, matched cue by cue. Free, in your browser, nothing uploaded.';
+---
+<Layout title={title} description={description} path="/subtitle-bilingual-merge/">
+<div class="wrap">
+  <div style="max-width:820px;margin-top:26px">
+    <span class="pill"><span class="dot"></span> Free tool · Runs in your browser</span>
+    <h1 style="margin-top:16px">Bilingual Subtitle Merger</h1>
+    <p class="dek">Pair two subtitle files — Chinese and English, Korean and
+    English, any two languages — and get one file with both lines together,
+    matched cue by cue. Made for K-drama nights and language learners.
+    Everything happens on this page; your files are never uploaded.</p>
+  </div>
+
+  <div class="tc-card">
+    <div class="tc-two-col">
+      <div>
+        <span class="tc-label" style="margin-top:0">Primary language</span>
+        <div class="tc-drop" id="aDropZone" role="button" tabindex="0" aria-label="Drop the primary language file here, or click to choose one">
+          <strong>Drop the primary file here</strong>
+          <span>e.g. Chinese — or click to choose</span>
+          <span class="tc-file" id="aFileName"></span>
+        </div>
+        <input type="file" id="aFileInput" accept=".srt,.vtt,.ass,.ssa,.txt" hidden />
+        <label class="tc-label" for="aPasteInput">…or paste the primary text</label>
+        <textarea id="aPasteInput" class="tc-area" rows="6" spellcheck="false"
+          placeholder={"1\n00:00:01,000 --> 00:00:03,500\n你好，欢迎回来。"}></textarea>
+        <div class="tc-row">
+          <button class="btn btn-ghost" type="button" id="aClearBtn">Clear</button>
+          <span class="tc-status" id="aStatusLine">No file yet.</span>
+        </div>
+      </div>
+      <div>
+        <span class="tc-label" style="margin-top:0">Secondary language</span>
+        <div class="tc-drop" id="bDropZone" role="button" tabindex="0" aria-label="Drop the secondary language file here, or click to choose one">
+          <strong>Drop the secondary file here</strong>
+          <span>e.g. English — or click to choose</span>
+          <span class="tc-file" id="bFileName"></span>
+        </div>
+        <input type="file" id="bFileInput" accept=".srt,.vtt,.ass,.ssa,.txt" hidden />
+        <label class="tc-label" for="bPasteInput">…or paste the secondary text</label>
+        <textarea id="bPasteInput" class="tc-area" rows="6" spellcheck="false"
+          placeholder={"1\n00:00:01,000 --> 00:00:03,500\nHello, and welcome back."}></textarea>
+        <div class="tc-row">
+          <button class="btn btn-ghost" type="button" id="bClearBtn">Clear</button>
+          <span class="tc-status" id="bStatusLine">No file yet.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tc-row">
+      <button class="btn btn-ghost" type="button" id="sampleBtn">Load a sample pair</button>
+      <button class="btn btn-ghost" type="button" id="swapBtn">Swap languages</button>
+      <span class="tc-status" id="statusLine">Add both files to merge them.</span>
+    </div>
+
+    <div class="tc-controls">
+      <div class="tc-field">
+        <label for="outputFormat">Download merged file as</label>
+        <select id="outputFormat">
+          <option value="srt">SRT (.srt)</option>
+          <option value="vtt">WebVTT (.vtt)</option>
+          <option value="ass">ASS (.ass)</option>
+        </select>
+      </div>
+    </div>
+    <p class="tc-hint">Each primary cue is paired with the secondary cue whose
+    time range overlaps it most. The merged cue keeps the primary cue's
+    timing, with the primary line first and the secondary line second.
+    A secondary cue that overlaps no primary cue is left out — and counted
+    below, so you can see exactly what was dropped.</p>
+
+    <div class="tc-warnings" id="warningBox" hidden></div>
+    <label class="tc-label" for="preview">Preview — first 10 merged cues</label>
+    <textarea id="preview" class="tc-area tc-preview" rows="12" readonly spellcheck="false"
+      placeholder="The merged bilingual subtitles will appear here."></textarea>
+    <div class="tc-row">
+      <button class="btn btn-grad" type="button" id="downloadBtn" disabled>Download merged file</button>
+      <span class="tc-status" id="cueCount"></span>
+    </div>
+    <p class="tc-privacy">Private by design: merging runs in your browser with
+    JavaScript. Nothing is uploaded, stored or tracked — close the tab and the
+    files are gone.</p>
+    <div id="afterDownload" hidden>
+      <Subscribe
+        heading="Got what you needed?"
+        pitch="Join the list and we will email you when new tools land, plus an occasional subtitle tip. No spam, unsubscribe any time."
+      />
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div>
+      <h3>Add the two language files</h3>
+      <p>Drop or paste the primary file on the left — the language you want
+      on top — and the secondary file on the right. Each side accepts SRT,
+      VTT or ASS, and the format is detected from the file itself.</p>
+    </div></div>
+    <div class="step"><div class="step-num">2</div><div>
+      <h3>Check the match</h3>
+      <p>Cues are paired by time overlap, so the files do not need the same
+      number of cues. The status line tells you how many cues matched and
+      how many secondary cues were dropped for having no overlap.</p>
+    </div></div>
+    <div class="step"><div class="step-num">3</div><div>
+      <h3>Download the bilingual file</h3>
+      <p>Each merged cue shows the primary line first, then the secondary
+      line, on the primary cue's timing. Pick SRT, VTT or ASS and download
+      — one file, both languages.</p>
+    </div></div>
+  </div>
+
+  <div class="callout">
+    <h3>Need live subtitles while you watch?</h3>
+    <p>This tool fixes files you already have. If you want subtitles generated and
+    translated live, over the video you are watching right now, have a look at
+    <a href="https://sublive.ldtiger.com" target="_blank" rel="noopener">SubLive</a>.</p>
+  </div>
+
+  <div class="faq">
+    <h2>FAQ</h2>
+    <details><summary>What if the two files have different numbers of cues?<span>+</span></summary>
+      <p>That is normal — fansub files rarely line up one-to-one. Each primary cue is matched with the secondary cue that overlaps it most. A primary cue with no overlapping partner keeps its own line only, and a secondary cue with no partner is dropped; the status line reports both counts so nothing disappears silently.</p></details>
+    <details><summary>Does this translate my subtitles?<span>+</span></summary>
+      <p>No — it pairs two subtitle files you already have, in two languages. If you need subtitles translated live while a video plays, that is a different job (see the note above).</p></details>
+    <details><summary>My two files drift apart over time. Will the match still work?<span>+</span></summary>
+      <p>Matching by overlap tolerates small drift, but if one file runs seconds off the other, most cues will stop overlapping and the match rate will drop. Fix the timing first — the subtitle converter on this site shifts a whole file by a fixed amount — then merge.</p></details>
+    <details><summary>Which line comes first in the merged file?<span>+</span></summary>
+      <p>The primary line, then the secondary line, on the primary cue's timing. Use Swap languages if you want the other order.</p></details>
+    <details><summary>Is my subtitle file uploaded anywhere?<span>+</span></summary>
+      <p>No. Everything runs in your browser with JavaScript and never leaves your device.</p></details>
+  </div>
+</div>
+
+<style>
+.tc-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px;max-width:820px;margin:8px 0 12px}
+.tc-drop{border:2px dashed var(--line);border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.tc-drop strong{font-size:18px}
+.tc-drop span{color:var(--muted);font-size:14px}
+.tc-drop.drag{border-color:var(--brand);background:var(--brand-soft)}
+.tc-drop .tc-file{color:var(--brand);font-weight:700}
+.tc-label{display:block;font-weight:700;margin:18px 0 8px;font-size:15px}
+.tc-area{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;background:var(--bg);color:var(--ink);resize:vertical}
+.tc-area:focus{outline:2px solid var(--brand);outline-offset:1px}
+.tc-preview{background:var(--surface)}
+.tc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.tc-status{color:var(--muted);font-size:14px;font-weight:600}
+.tc-controls{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+@media(max-width:640px){.tc-controls{grid-template-columns:1fr}}
+.tc-field label,.tc-preset-label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.tc-field select,.tc-field input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;font-family:inherit;background:var(--bg);color:var(--ink);min-height:44px}
+.tc-hint{color:var(--muted);font-size:14px;margin:10px 0 0}
+.tc-warnings{background:#FFF6DB;border:1px solid #F0D98A;color:#5C4A00;border-radius:14px;padding:14px 18px;font-size:14px;margin-top:18px;white-space:pre-line}
+@media (prefers-color-scheme: dark){.tc-warnings{background:#2E2A14;border-color:#5A5225;color:#F5E6A8}}
+.tc-privacy{color:var(--muted);font-size:13.5px;margin:16px 0 0}
+.tc-two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:640px){.tc-two-col{grid-template-columns:1fr}}
+</style>
+
+<script>
+import { parseSubtitles, serialize } from '../lib/subtitles.ts';
+
+const $ = (id) => document.getElementById(id);
+const preview = $('preview'), outFmt = $('outputFormat'), warnBox = $('warningBox');
+const statusLine = $('statusLine'), cueCount = $('cueCount');
+const downloadBtn = $('downloadBtn');
+
+let aCues = [], bCues = [];
+let aWarnings = [], bWarnings = [];
+let aBase = 'primary', bBase = 'secondary';
+let mergedText = '';
+
+/** Pair each primary cue with the unused secondary cue it overlaps most. */
+function matchCues() {
+  const used = new Set();
+  const out = aCues.map((p) => {
+    let best = -1, bestOverlap = 0;
+    bCues.forEach((s, i) => {
+      if (used.has(i)) return;
+      const overlap = Math.min(p.end, s.end) - Math.max(p.start, s.start);
+      if (overlap > bestOverlap) { bestOverlap = overlap; best = i; }
+    });
+    if (best >= 0) {
+      used.add(best);
+      return { start: p.start, end: p.end, text: p.text + '\n' + bCues[best].text };
+    }
+    return { start: p.start, end: p.end, text: p.text };
+  });
+  return { out, matched: used.size, dropped: bCues.length - used.size };
+}
+
+function render() {
+  const allWarnings = [
+    ...aWarnings.map((w) => `Primary: ${w}`),
+    ...bWarnings.map((w) => `Secondary: ${w}`),
+  ];
+  warnBox.hidden = !allWarnings.length;
+  warnBox.textContent = allWarnings.length ? 'Heads up:\n• ' + allWarnings.join('\n• ') : '';
+  if (!aCues.length || !bCues.length) {
+    preview.value = '';
+    mergedText = '';
+    cueCount.textContent = '';
+    downloadBtn.disabled = true;
+    statusLine.textContent = !aCues.length && !bCues.length
+      ? 'Add both files to merge them.'
+      : !aCues.length ? 'Add the primary file.' : 'Add the secondary file.';
+    return;
+  }
+  const { out, matched, dropped } = matchCues();
+  const ser = serialize(out, outFmt.value);
+  mergedText = ser.text;
+  preview.value = serialize(out.slice(0, 10), outFmt.value).text;
+  cueCount.textContent = `${out.length} merged cues → ${outFmt.value.toUpperCase()}`;
+  statusLine.textContent = `${aCues.length} primary cues · ${matched} matched · ${dropped} secondary cue${dropped === 1 ? '' : 's'} dropped (no overlap)`;
+  downloadBtn.disabled = false;
+}
+
+function loadSide(which, text, name) {
+  const r = parseSubtitles(text, name || '');
+  if (which === 'a') {
+    aCues = r.cues; aWarnings = r.warnings;
+    if (name) aBase = name.replace(/\.[^.]+$/, '') || 'primary';
+    $('aStatusLine').textContent = r.format
+      ? `Detected format: ${r.format.toUpperCase()} · ${r.cues.length} cues`
+      : 'Could not read that as a subtitle file.';
+  } else {
+    bCues = r.cues; bWarnings = r.warnings;
+    if (name) bBase = name.replace(/\.[^.]+$/, '') || 'secondary';
+    $('bStatusLine').textContent = r.format
+      ? `Detected format: ${r.format.toUpperCase()} · ${r.cues.length} cues`
+      : 'Could not read that as a subtitle file.';
+  }
+  render();
+}
+
+function wireSide(prefix) {
+  const drop = $(`${prefix}DropZone`), fileInput = $(`${prefix}FileInput`), paste = $(`${prefix}PasteInput`);
+  const readFile = (file) => {
+    if (!file) return;
+    $(`${prefix}FileName`).textContent = file.name;
+    file.text().then((t) => { paste.value = t; loadSide(prefix, t, file.name); });
+  };
+  drop.addEventListener('click', () => fileInput.click());
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+  fileInput.addEventListener('change', () => readFile(fileInput.files[0]));
+  ['dragover', 'dragenter'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', (e) => readFile(e.dataTransfer.files[0]));
+  paste.addEventListener('input', () => { $(`${prefix}FileName`).textContent = ''; loadSide(prefix, paste.value, ''); });
+}
+wireSide('a');
+wireSide('b');
+
+$('aClearBtn').addEventListener('click', () => {
+  $('aPasteInput').value = ''; $('aFileName').textContent = '';
+  aCues = []; aWarnings = [];
+  $('aStatusLine').textContent = 'No file yet.';
+  render();
+});
+$('bClearBtn').addEventListener('click', () => {
+  $('bPasteInput').value = ''; $('bFileName').textContent = '';
+  bCues = []; bWarnings = [];
+  $('bStatusLine').textContent = 'No file yet.';
+  render();
+});
+
+$('swapBtn').addEventListener('click', () => {
+  [aCues, bCues] = [bCues, aCues];
+  [aWarnings, bWarnings] = [bWarnings, aWarnings];
+  [aBase, bBase] = [bBase, aBase];
+  const aText = $('aPasteInput').value, bText = $('bPasteInput').value;
+  $('aPasteInput').value = bText; $('bPasteInput').value = aText;
+  const aName = $('aFileName').textContent, bName = $('bFileName').textContent;
+  $('aFileName').textContent = bName; $('bFileName').textContent = aName;
+  const aStatus = $('aStatusLine').textContent, bStatus = $('bStatusLine').textContent;
+  $('aStatusLine').textContent = bStatus; $('bStatusLine').textContent = aStatus;
+  render();
+});
+
+const SAMPLE_A = `1
+00:00:01,000 --> 00:00:03,500
+你好，欢迎回来。
+
+2
+00:00:04,000 --> 00:00:06,800
+这一集我们终于
+离开城市。
+
+3
+00:00:07,200 --> 00:00:09,900
+试试把字幕换成双语，
+一行中文一行英文。
+
+4
+00:00:10,500 --> 00:00:13,000
+明天见。
+`;
+const SAMPLE_B = `1
+00:00:01,000 --> 00:00:03,500
+Hello, and welcome back.
+
+2
+00:00:04,000 --> 00:00:06,800
+In this episode, we finally
+leave the city behind.
+
+3
+00:00:07,200 --> 00:00:09,900
+Try switching to bilingual
+subtitles, one line each.
+
+4
+00:00:10,500 --> 00:00:13,000
+See you tomorrow.
+
+5
+00:00:14,000 --> 00:00:16,000
+This line has no partner
+and will be dropped.
+`;
+$('sampleBtn').addEventListener('click', () => {
+  $('aPasteInput').value = SAMPLE_A;
+  $('bPasteInput').value = SAMPLE_B;
+  $('aFileName').textContent = ''; $('bFileName').textContent = '';
+  aBase = 'sample-zh'; bBase = 'sample-en';
+  loadSide('a', SAMPLE_A, 'sample-zh.srt');
+  loadSide('b', SAMPLE_B, 'sample-en.srt');
+});
+
+outFmt.addEventListener('change', render);
+
+const MIME = { srt: 'text/plain;charset=utf-8', vtt: 'text/vtt;charset=utf-8', ass: 'text/plain;charset=utf-8' };
+downloadBtn.addEventListener('click', () => {
+  const fmt = outFmt.value;
+  const blob = new Blob([mergedText], { type: MIME[fmt] });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${aBase}-bilingual.${fmt}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const ad = document.getElementById('afterDownload');
+  if (ad) ad.hidden = false;
+});
+render();
+</script>
+</Layout>
