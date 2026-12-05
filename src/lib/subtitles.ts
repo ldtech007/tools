@@ -1,0 +1,206 @@
+// Pure client-side subtitle parsing / serialising for SRT, VTT and ASS.
+// No network, no DOM: the tool page imports this in a browser script and
+// Astro never runs it at build time. Timestamps are stored as milliseconds.
+//
+// Format notes:
+// - SRT:  HH:MM:SS,mmm  (comma decimal separator, hours always present)
+// - VTT:  [HH:]MM:SS.mmm (dot separator, hours optional)
+// - ASS:  H:MM:SS.cc    (centiseconds, single-digit hour, in Dialogue lines)
+
+export type SubFormat = 'srt' | 'vtt' | 'ass';
+
+export interface Cue {
+  start: number; // ms
+  end: number; // ms
+  text: string; // plain text, '\n' between lines, styling stripped
+  style?: string; // ASS only: style name from the source Dialogue line
+  name?: string; // ASS only: speaker / name field
+}
+
+export interface ParseResult {
+  format: SubFormat | null;
+  cues: Cue[];
+  warnings: string[];
+}
+
+const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+
+/** Parse "HH:MM:SS,mmm" / "MM:SS.mmm" / "H:MM:SS.cc" into ms, or null. */
+export function parseTimestamp(raw: string): number | null {
+  const s = raw.trim();
+  // H:MM:SS.cc or HH:MM:SS,mmm / MM:SS.mmm
+  let m = s.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/);
+  if (!m) return null;
+  const hours = m[1] ? parseInt(m[1], 10) : 0;
+  const mins = parseInt(m[2], 10);
+  const secs = parseInt(m[3], 10);
+  // 2-digit fraction = centiseconds (ASS), 3-digit = milliseconds.
+  const frac = m[4].length === 2 ? parseInt(m[4], 10) * 10 : parseInt(m[4], 10);
+  return ((hours * 60 + mins) * 60 + secs) * 1000 + frac;
+}
+
+/** Format ms in the timestamp style of the target format. */
+export function formatTimestamp(ms: number, format: SubFormat): string {
+  const t = Math.max(0, Math.round(ms));
+  const h = Math.floor(t / 3600000);
+  const min = Math.floor((t % 3600000) / 60000);
+  const sec = Math.floor((t % 60000) / 1000);
+  const msec = t % 1000;
+  if (format === 'srt') return `${pad(h)}:${pad(min)}:${pad(sec)},${pad(msec, 3)}`;
+  if (format === 'vtt') return `${pad(h)}:${pad(min)}:${pad(sec)}.${pad(msec, 3)}`;
+  return `${h}:${pad(min)}:${pad(sec)}.${pad(Math.floor(msec / 10))}`;
+}
+
+/** Guess the format from file content first, then the extension. */
+export function detectFormat(text: string, filename = ''): SubFormat | null {
+  const head = text.slice(0, 4000);
+  if (/^\s*WEBVTT/m.test(head)) return 'vtt';
+  if (/\[Script Info\]/i.test(head) || /^\s*Dialogue:/m.test(head)) return 'ass';
+  if (/\d{2}:\d{2}:\d{2},\d{3}\s*-->/.test(head)) return 'srt';
+  if (/\d{2}:\d{2}:\d{2}\.\d{3}\s*-->/.test(head)) return 'vtt';
+  const ext = filename.toLowerCase().split('.').pop() || '';
+  if (ext === 'srt' || ext === 'vtt' || ext === 'ass' || ext === 'ssa') {
+    return ext === 'ssa' ? 'ass' : (ext as SubFormat);
+  }
+  return null;
+}
+
+/** Strip ASS override tags {\...}, turn \N into a newline, \h into a space. */
+export function assTextToPlain(text: string): string {
+  return text
+    .replace(/\{[^}]*\}/g, '')
+    .replace(/\\N/g, '\n')
+    .replace(/\\h/g, ' ')
+    .trim();
+}
+
+/** Plain text back to ASS Dialogue text: newlines become \N. */
+export function plainToAssText(text: string): string {
+  // Commas are safe: Text is the last field of a Dialogue line.
+  return text.replace(/\r?\n/g, '\\N');
+}
+
+/** Shared SRT/VTT block parser. Blocks are split on blank lines. */
+function parseTimedBlocks(text: string, format: 'srt' | 'vtt', warnings: string[]): Cue[] {
+  const cues: Cue[] = [];
+  const blocks = text.replace(/\r\n?/g, '\n').split(/\n\s*\n/);
+  for (const block of blocks) {
+    const lines = block.split('\n').filter((l) => l.trim() !== '');
+    if (!lines.length) continue;
+    if (format === 'vtt' && /^(WEBVTT|NOTE|STYLE|REGION)/.test(lines[0].trim())) continue;
+    const timeIdx = lines.findIndex((l) => l.includes('-->'));
+    if (timeIdx === -1) {
+      // A block with text but no timing line is malformed for our purposes.
+      if (lines.some((l) => l.trim().length > 1)) {
+        warnings.push(`Skipped a block with no timing line: "${lines[0].slice(0, 40)}…"`);
+      }
+      continue;
+    }
+    const [startRaw, rest] = lines[timeIdx].split('-->');
+    const endRaw = (rest || '').trim().split(/\s+/)[0]; // drop VTT cue settings
+    const start = parseTimestamp(startRaw);
+    const end = parseTimestamp(endRaw);
+    if (start === null || end === null) {
+      warnings.push(`Skipped a cue with an unreadable timestamp: "${lines[timeIdx].slice(0, 50)}"`);
+      continue;
+    }
+    const body = lines.slice(timeIdx + 1).join('\n').trim();
+    // SRT/VTT inline tags (<i>, <b>…) are kept as-is: players understand them
+    // in SRT/VTT, and dropping them silently would surprise people.
+    cues.push({ start, end, text: body });
+  }
+  return cues;
+}
+
+/** Parse the [Events] section of an ASS/SSA file using its Format line. */
+function parseAss(text: string, warnings: string[]): Cue[] {
+  const cues: Cue[] = [];
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  let inEvents = false;
+  let fields: string[] | null = null;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^\[Events\]/i.test(trimmed)) { inEvents = true; continue; }
+    if (inEvents && /^\[/.test(trimmed)) break;
+    if (!inEvents) continue;
+    if (/^Format:/i.test(trimmed)) {
+      fields = trimmed.slice(7).split(',').map((f) => f.trim().toLowerCase());
+      continue;
+    }
+    if (!/^Dialogue:/i.test(trimmed)) continue;
+    if (!fields) {
+      warnings.push('ASS file has Dialogue lines but no Format line; skipped it.');
+      break;
+    }
+    // Text is the last field and may itself contain commas, so split only
+    // into as many parts as the Format line declares and re-join the rest.
+    const raw = trimmed.slice(trimmed.indexOf(':') + 1).trimStart();
+    const parts = raw.split(',');
+    const values: Record<string, string> = {};
+    fields.forEach((f, i) => {
+      values[f] = i === fields!.length - 1 ? parts.slice(i).join(',') : (parts[i] ?? '');
+    });
+    const start = parseTimestamp(values.start || '');
+    const end = parseTimestamp(values.end || '');
+    if (start === null || end === null) {
+      warnings.push(`Skipped an ASS Dialogue line with a bad time: "${trimmed.slice(0, 50)}"`);
+      continue;
+    }
+    cues.push({
+      start, end,
+      text: assTextToPlain(values.text || ''),
+      style: values.style || undefined,
+      name: values.name || undefined,
+    });
+  }
+  return cues;
+}
+
+export function parseSubtitles(text: string, filename = ''): ParseResult {
+  const warnings: string[] = [];
+  const format = detectFormat(text, filename);
+  if (!format) {
+    return { format: null, cues: [], warnings: ['Could not tell what format this is. Drop an .srt, .vtt or .ass file, or paste its text.'] };
+  }
+  const cues = format === 'ass' ? parseAss(text, warnings) : parseTimedBlocks(text, format, warnings);
+  if (!cues.length && !warnings.length) warnings.push('No cues were found in this file.');
+  cues.sort((a, b) => a.start - b.start);
+  return { format, cues, warnings };
+}
+
+const ASS_HEADER = `[Script Info]
+Title: Converted subtitles
+ScriptType: v4.00+
+Collisions: Normal
+PlayDepth: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
+
+/** Serialise cues to the target format, applying the time shift (ms). */
+export function serialize(cues: Cue[], format: SubFormat, shiftMs = 0): { text: string; clamped: number } {
+  let clamped = 0;
+  const shifted = cues.map((c) => {
+    const start = c.start + shiftMs;
+    const end = c.end + shiftMs;
+    if (start < 0 || end < 0) clamped++;
+    return { ...c, start: Math.max(0, start), end: Math.max(0, end) };
+  });
+  if (format === 'srt') {
+    const body = shifted.map((c, i) =>
+      `${i + 1}\n${formatTimestamp(c.start, 'srt')} --> ${formatTimestamp(c.end, 'srt')}\n${c.text}`).join('\n\n');
+    return { text: body + '\n', clamped };
+  }
+  if (format === 'vtt') {
+    const body = shifted.map((c) =>
+      `${formatTimestamp(c.start, 'vtt')} --> ${formatTimestamp(c.end, 'vtt')}\n${c.text}`).join('\n\n');
+    return { text: `WEBVTT\n\n${body}\n`, clamped };
+  }
+  const body = shifted.map((c) =>
+    `Dialogue: 0,${formatTimestamp(c.start, 'ass')},${formatTimestamp(c.end, 'ass')},${c.style || 'Default'},${c.name || ''},0,0,0,,${plainToAssText(c.text)}`).join('\n');
+  return { text: `${ASS_HEADER}\n${body}\n`, clamped };
+}
