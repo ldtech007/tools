@@ -1,0 +1,44 @@
+---
+import '../styles.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string; // canonical path, e.g. '/subtitle-converter/'
+}
+const { title, description, path } = Astro.props;
+const site = 'https://tools.ldtiger.com';
+const canonical = `${site}${path}`;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+</head>
+<body>
+  <header class="site-head">
+    <a class="wordmark" href="/">tools<span>.</span>ldtiger</a>
+    <nav>
+      <a href="/subtitle-converter/">Subtitle Converter</a>
+    </nav>
+  </header>
+  <main>
+    <slot />
+  </main>
+  <footer class="site-foot">
+    tools.ldtiger.com — small free tools that run in your browser. Your files stay on your device.
+  </footer>
+</body>
+</html>
