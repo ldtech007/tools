@@ -1,5 +1,5 @@
 ---
-import { NEWSLETTER_FORM_ACTION, NEWSLETTER_ENTRY_ID, NEWSLETTER_FORM_VIEW_URL } from '../lib/newsletter.ts';
+import { NEWSLETTER_FORM_ACTION, NEWSLETTER_ENTRY_ID } from '../lib/newsletter.ts';
 
 interface Props {
   heading?: string;
@@ -19,7 +19,6 @@ const {
     <button class="btn btn-grad" type="submit">Notify me</button>
   </form>
   <p class="nl-msg" role="status" aria-live="polite"></p>
-  <p class="nl-note">Your email is only used for these updates.{NEWSLETTER_FORM_VIEW_URL && <> The list is kept in a Google Form — <a href={NEWSLETTER_FORM_VIEW_URL} target="_blank" rel="noopener">open it directly</a> if you prefer.</>}</p>
 </div>
 
 <style>
@@ -35,7 +34,6 @@ const {
 .nl-form input:focus{outline:2px solid var(--brand);outline-offset:1px}
 .nl-msg{margin-top:10px;font-weight:600;color:var(--ink)}
 .nl-msg:empty{display:none}
-.nl-note{margin-top:8px;font-size:13.5px}
 .nl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 
