@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Subscribe from '../components/Subscribe.astro';
 
 const title = 'Free Subtitle Converter: SRT, VTT and ASS — ldtiger Tools';
 const description = 'Convert SRT, VTT and ASS subtitles free in your browser. Shift the timing, preview the result and download. Your file never leaves your device. No sign-up.';
@@ -70,6 +71,12 @@ const description = 'Convert SRT, VTT and ASS subtitles free in your browser. Sh
     </div>
     <p class="tc-privacy">Private by design: conversion runs in your browser with JavaScript.
     Nothing is uploaded, stored or tracked — close the tab and the file is gone.</p>
+    <div id="afterDownload" hidden>
+      <Subscribe
+        heading="Got what you needed?"
+        pitch="Join the list and we will email you when new tools land, plus an occasional subtitle tip. No spam, unsubscribe any time."
+      />
+    </div>
   </div>
 
   <div class="steps">
@@ -264,6 +271,8 @@ downloadBtn.addEventListener('click', () => {
   a.download = `${baseName}.${fmt}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const ad = document.getElementById('afterDownload');
+  if (ad) ad.hidden = false;
 });
 render();
 </script>
