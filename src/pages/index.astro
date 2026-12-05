@@ -1,0 +1,44 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const title = 'Free Online Tools That Run in Your Browser — ldtiger Tools';
+const description = 'Small, free online tools that run entirely in your browser — no uploads, no sign-up, no installs. Start with the subtitle converter for SRT, VTT and ASS files.';
+---
+<Layout title={title} description={description} path="/">
+<div class="wrap">
+  <div style="max-width:820px;margin-top:26px">
+    <span class="pill"><span class="dot"></span> Free · No sign-up · Nothing uploaded</span>
+    <h1 style="margin-top:16px">Small tools, done in your browser</h1>
+    <p class="dek">Every tool here runs on this page with JavaScript. Your files are
+    never uploaded to a server, so they are safe for private and unreleased work —
+    and there is nothing to install.</p>
+  </div>
+
+  <div class="tool-grid">
+    <a class="tool-card" href="/subtitle-converter/">
+      <h2>Subtitle Converter</h2>
+      <p>Convert SRT, VTT and ASS subtitle files, shift the timing when captions
+      drift, preview the result and download it — all in your browser.</p>
+      <span class="tool-go">Open the converter →</span>
+    </a>
+    <div class="tool-card tool-soon" aria-hidden="true">
+      <h2>More tools on the way</h2>
+      <p>New tools land here as they are built. Each one follows the same rules:
+      free, in-browser, and private by design.</p>
+    </div>
+  </div>
+</div>
+<style>
+.tool-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:34px;max-width:900px}
+@media(max-width:640px){.tool-grid{grid-template-columns:1fr}}
+.tool-card{
+  display:block;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:24px;color:var(--ink);
+}
+a.tool-card:hover{border-color:var(--brand);text-decoration:none}
+.tool-card h2{margin:0 0 8px;font-size:21px}
+.tool-card p{margin:0;color:var(--muted)}
+.tool-go{display:inline-block;margin-top:14px;color:var(--brand);font-weight:700}
+.tool-soon{opacity:.65}
+</style>
+</Layout>
