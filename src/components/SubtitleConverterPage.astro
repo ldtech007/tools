@@ -8,7 +8,12 @@ interface Props {
 }
 const { locale } = Astro.props;
 const t = COPY[locale].converter;
-const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
+const runtimeConfig = JSON.stringify({
+  locale,
+  downloadBtn: t.downloadBtn,
+  copiedBtn: t.copiedBtn,
+  ...t.runtime,
+});
 ---
 <Layout title={t.title} description={t.description} path="/subtitle-converter/" locale={locale}>
 <div class="wrap">
@@ -24,7 +29,8 @@ const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
       <span>{t.dropSubtitle}</span>
       <span class="tc-file" id="fileName"></span>
     </div>
-    <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.txt" hidden />
+    <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.txt" multiple hidden />
+    <ul class="tc-file-list" id="batchList" hidden></ul>
     <label class="tc-label" for="pasteInput">{t.pasteLabel}</label>
     <textarea id="pasteInput" class="tc-area" rows="6" spellcheck="false"
       placeholder={t.pastePlaceholder}></textarea>
@@ -44,6 +50,18 @@ const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
         </select>
       </div>
       <div class="tc-field">
+        <label for="fpsSelect">{t.fpsLabel}</label>
+        <select id="fpsSelect">
+          <option value="">{t.fpsNone}</option>
+          <option value="23.976:25">23.976 → 25 fps (NTSC → PAL)</option>
+          <option value="25:23.976">25 → 23.976 fps (PAL → NTSC)</option>
+          <option value="23.976:24">23.976 → 24 fps</option>
+          <option value="24:23.976">24 → 23.976 fps</option>
+          <option value="25:24">25 → 24 fps</option>
+          <option value="24:25">24 → 25 fps</option>
+        </select>
+      </div>
+      <div class="tc-field">
         <label for="shiftSeconds">{t.shiftSecondsLabel}</label>
         <input type="number" id="shiftSeconds" step="0.1" value="0" />
       </div>
@@ -58,9 +76,14 @@ const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
           <button type="button" class="chip" data-shift="-500">−0.5s</button>
           <button type="button" class="chip" data-shift="500">+0.5s</button>
           <button type="button" class="chip" data-shift="1000">+1s</button>
+          <button type="button" class="chip" data-shift="0">{t.resetShiftBtn}</button>
         </div>
       </div>
     </div>
+    <label class="tc-check">
+      <input type="checkbox" id="stripSdh" />
+      <span>{t.stripSdhLabel}</span>
+    </label>
     <p class="tc-hint">{t.shiftHint}</p>
 
     <div class="tc-warnings" id="warningBox" hidden></div>
@@ -69,6 +92,7 @@ const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
       placeholder={t.previewPlaceholder}></textarea>
     <div class="tc-row">
       <button class="btn btn-grad" type="button" id="downloadBtn" disabled>{t.downloadBtn}</button>
+      <button class="btn btn-ghost" type="button" id="copyBtn" disabled>{t.copyBtn}</button>
       <span class="tc-status" id="cueCount"></span>
     </div>
     <p class="tc-privacy">{t.privacyNote}</p>
@@ -143,20 +167,43 @@ const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
 @media(max-width:640px){.tc-controls{grid-template-columns:1fr}}
 .tc-field label,.tc-preset-label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
 .tc-field select,.tc-field input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;font-family:inherit;background:var(--bg);color:var(--ink);min-height:44px}
-.tc-presets .chip{margin-right:6px;padding:8px 14px;font-size:13px}
+.tc-presets{grid-column:1 / -1}
+.tc-presets .chip{margin-right:6px;margin-bottom:6px;padding:8px 12px;font-size:13px}
 .tc-hint{color:var(--muted);font-size:14px;margin:10px 0 0}
 .tc-warnings{background:#FFF6DB;border:1px solid #F0D98A;color:#5C4A00;border-radius:14px;padding:14px 18px;font-size:14px;margin-top:18px;white-space:pre-line}
 @media (prefers-color-scheme: dark){.tc-warnings{background:#2E2A14;border-color:#5A5225;color:#F5E6A8}}
 .tc-privacy{color:var(--muted);font-size:13.5px;margin:16px 0 0}
+.tc-check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14.5px;font-weight:600;cursor:pointer}
+.tc-check input{width:18px;height:18px;accent-color:var(--brand)}
+.tc-file-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tc-file-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:14px}
 </style>
 
 <script>
-import { decodeSubtitleFile, parseSubtitles, serialize, type Cue, type SubFormat, type SubLocale } from '../lib/subtitles.ts';
+import {
+  decodeSubtitleFile,
+  parseSubtitles,
+  rescaleCues,
+  serialize,
+  stripSdhCues,
+  type Cue,
+  type SubFormat,
+  type SubLocale,
+} from '../lib/subtitles.ts';
+import { createZip } from '../lib/zip.ts';
 
 interface RuntimeI18n {
   locale: SubLocale;
+  downloadBtn: string;
+  copiedBtn: string;
   noFile: string;
   detectedFormat: string;
+  batchSummary: string;
+  batchFilesCount: string;
+  batchSkippedFile: string;
+  downloadZipBtn: string;
+  removeBtn: string;
+  sdhRemoved: string;
   unreadable: string;
   cueCount: string;
   clamped: string;
@@ -171,8 +218,16 @@ const i18n: RuntimeI18n = i18nEl?.textContent
   ? JSON.parse(i18nEl.textContent)
   : {
       locale: 'en',
+      downloadBtn: 'Download converted file',
+      copiedBtn: 'Copied!',
       noFile: 'No file yet.',
       detectedFormat: 'Detected format: {format} · {count} cues',
+      batchSummary: 'Batch mode: {files} files · {count} total cues',
+      batchFilesCount: '{files} files selected',
+      batchSkippedFile: '{name}: could not be read as a subtitle file (skipped).',
+      downloadZipBtn: 'Download all {files} files (.zip)',
+      removeBtn: 'Remove',
+      sdhRemoved: '{count} SDH cue(s) removed.',
       unreadable: 'Could not read that as a subtitle file.',
       cueCount: '{count} cues → {format}',
       clamped: '{count} cue(s) would have started before 0 and were clamped to 00:00:00.',
@@ -188,9 +243,12 @@ const fmtMsg = (tpl: string, vars: Record<string, string | number>) =>
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const dropZone = $('dropZone');
 const fileInput = $<HTMLInputElement>('fileInput');
+const batchList = $<HTMLUListElement>('batchList');
 const pasteInput = $<HTMLTextAreaElement>('pasteInput');
 const preview = $<HTMLTextAreaElement>('preview');
 const outFmt = $<HTMLSelectElement>('outputFormat');
+const fpsSelect = $<HTMLSelectElement>('fpsSelect');
+const stripSdh = $<HTMLInputElement>('stripSdh');
 const warnBox = $('warningBox');
 const shiftSec = $<HTMLInputElement>('shiftSeconds');
 const shiftMs = $<HTMLInputElement>('shiftMs');
@@ -198,12 +256,25 @@ const statusLine = $('statusLine');
 const cueCount = $('cueCount');
 const fileNameEl = $('fileName');
 const downloadBtn = $<HTMLButtonElement>('downloadBtn');
+const copyBtn = $<HTMLButtonElement>('copyBtn');
+
+interface BatchItem {
+  name: string;
+  base: string;
+  format: SubFormat;
+  cues: Cue[];
+  warnings: string[];
+  assHeader?: string;
+}
 
 let cues: Cue[] = [];
+let sourceFormat: SubFormat | null = null;
 let parseWarnings: string[] = [];
+let batchSkippedWarnings: string[] = [];
 let sourceAssHeader: string | undefined;
 let baseName = i18n.defaultBaseName;
 let currentText = '';
+let batchItems: BatchItem[] = [];
 
 function currentShift() { return parseInt(shiftMs.value, 10) || 0; }
 
@@ -213,29 +284,124 @@ function setShift(ms: number) {
   render();
 }
 
+function processCues(rawCues: Cue[]): { cues: Cue[]; sdhRemoved: number } {
+  let processed = rawCues;
+  let sdhRemoved = 0;
+  if (stripSdh.checked) {
+    const cleaned = stripSdhCues(processed);
+    processed = cleaned.cues;
+    sdhRemoved = cleaned.removed;
+  }
+  if (fpsSelect.value) {
+    const [fromStr, toStr] = fpsSelect.value.split(':');
+    processed = rescaleCues(processed, parseFloat(fromStr), parseFloat(toStr));
+  }
+  return { cues: processed, sdhRemoved };
+}
+
+function renderBatchList() {
+  batchList.innerHTML = '';
+  batchList.hidden = batchItems.length === 0;
+  batchItems.forEach((item, idx) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = `${item.name} · ${item.cues.length}`;
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'chip';
+    rm.textContent = i18n.removeBtn;
+    rm.addEventListener('click', () => {
+      batchItems.splice(idx, 1);
+      if (batchItems.length === 1) {
+        const only = batchItems[0];
+        batchItems = [];
+        batchSkippedWarnings = [];
+        cues = only.cues;
+        sourceFormat = only.format;
+        parseWarnings = only.warnings;
+        sourceAssHeader = only.assHeader;
+        baseName = only.base;
+        fileNameEl.textContent = only.name;
+        statusLine.textContent = fmtMsg(i18n.detectedFormat, {
+          format: only.format.toUpperCase(),
+          count: only.cues.length,
+        });
+      } else if (batchItems.length > 1) {
+        fileNameEl.textContent = fmtMsg(i18n.batchFilesCount, { files: batchItems.length });
+      }
+      render();
+    });
+    li.appendChild(span);
+    li.appendChild(rm);
+    batchList.appendChild(li);
+  });
+}
+
 function render() {
+  renderBatchList();
   const extra: string[] = [];
+  const fmt = outFmt.value as SubFormat;
+
+  if (batchItems.length > 0) {
+    let totalCues = 0;
+    let totalClamped = 0;
+    let totalSdh = 0;
+    const allWarnings: string[] = [];
+    batchItems.forEach((item) => {
+      const { cues: processed, sdhRemoved } = processCues(item.cues);
+      totalCues += processed.length;
+      totalSdh += sdhRemoved;
+      const out = serialize(processed, fmt, currentShift(), item.assHeader);
+      totalClamped += out.clamped;
+      item.warnings.forEach((w) => allWarnings.push(`${item.name}: ${w}`));
+    });
+    const first = batchItems[0];
+    const firstProcessed = processCues(first.cues).cues;
+    const firstOut = serialize(firstProcessed.slice(0, 15), fmt, currentShift(), first.assHeader);
+    preview.value = firstOut.text;
+    currentText = firstOut.text;
+    statusLine.textContent = fmtMsg(i18n.batchSummary, { files: batchItems.length, count: totalCues });
+    cueCount.textContent = fmtMsg(i18n.cueCount, { count: totalCues, format: fmt.toUpperCase() });
+    downloadBtn.textContent = fmtMsg(i18n.downloadZipBtn, { files: batchItems.length });
+    downloadBtn.disabled = totalCues === 0;
+    copyBtn.disabled = true;
+    if (totalSdh) extra.push(fmtMsg(i18n.sdhRemoved, { count: totalSdh }));
+    if (totalClamped) extra.push(fmtMsg(i18n.clamped, { count: totalClamped }));
+    const all = [...batchSkippedWarnings, ...allWarnings, ...extra];
+    warnBox.hidden = !all.length;
+    warnBox.textContent = all.length ? i18n.headsUp + all.join('\n• ') : '';
+    return;
+  }
+
+  downloadBtn.textContent = i18n.downloadBtn;
   if (!cues.length) {
     preview.value = '';
+    currentText = '';
     cueCount.textContent = '';
     downloadBtn.disabled = true;
+    copyBtn.disabled = true;
   } else {
-    const fmt = outFmt.value as SubFormat;
-    const out = serialize(cues, fmt, currentShift(), sourceAssHeader);
+    const { cues: processed, sdhRemoved } = processCues(cues);
+    const out = serialize(processed, fmt, currentShift(), sourceAssHeader);
     preview.value = out.text;
     currentText = out.text;
-    cueCount.textContent = fmtMsg(i18n.cueCount, { count: cues.length, format: fmt.toUpperCase() });
+    cueCount.textContent = fmtMsg(i18n.cueCount, { count: processed.length, format: fmt.toUpperCase() });
+    if (sdhRemoved) extra.push(fmtMsg(i18n.sdhRemoved, { count: sdhRemoved }));
     if (out.clamped) extra.push(fmtMsg(i18n.clamped, { count: out.clamped }));
-    downloadBtn.disabled = false;
+    downloadBtn.disabled = processed.length === 0;
+    copyBtn.disabled = processed.length === 0;
   }
-  const all = [...parseWarnings, ...extra];
+  const all = [...batchSkippedWarnings, ...parseWarnings, ...extra];
   warnBox.hidden = !all.length;
   warnBox.textContent = all.length ? i18n.headsUp + all.join('\n• ') : '';
 }
 
 function loadSource(text: string, name: string) {
+  batchItems = [];
+  batchSkippedWarnings = [];
   const r = parseSubtitles(text, name || '', i18n.locale);
   cues = r.cues;
+  sourceFormat = r.format;
   parseWarnings = r.warnings;
   sourceAssHeader = r.assHeader;
   if (name) baseName = name.replace(/\.[^.]+$/, '') || i18n.defaultBaseName;
@@ -248,29 +414,100 @@ function loadSource(text: string, name: string) {
   render();
 }
 
-function readFile(file?: File | null) {
-  if (!file) return;
-  fileNameEl.textContent = file.name;
-  decodeSubtitleFile(file).then(({ text }) => {
+async function readFiles(fileList?: FileList | null) {
+  const files = [...(fileList || [])];
+  if (!files.length) return;
+  if (files.length === 1 && batchItems.length === 0) {
+    const file = files[0];
+    fileNameEl.textContent = file.name;
+    const { text } = await decodeSubtitleFile(file);
     pasteInput.value = text;
     loadSource(text, file.name);
     fileInput.value = '';
-  });
+    return;
+  }
+  // Batch mode
+  if (cues.length && sourceFormat && batchItems.length === 0) {
+    batchItems.push({
+      name: fileNameEl.textContent || `${baseName}.${sourceFormat}`,
+      base: baseName,
+      format: sourceFormat,
+      cues,
+      warnings: parseWarnings,
+      assHeader: sourceAssHeader,
+    });
+    cues = [];
+    sourceFormat = null;
+    parseWarnings = [];
+    sourceAssHeader = undefined;
+  }
+  for (const file of files.slice(0, 50 - batchItems.length)) {
+    const { text } = await decodeSubtitleFile(file);
+    const r = parseSubtitles(text, file.name, i18n.locale);
+    if (!r.format) {
+      batchSkippedWarnings.push(fmtMsg(i18n.batchSkippedFile, { name: file.name }));
+      continue;
+    }
+    batchItems.push({
+      name: file.name,
+      base: file.name.replace(/\.[^.]+$/, '') || i18n.defaultBaseName,
+      format: r.format,
+      cues: r.cues,
+      warnings: r.warnings,
+      assHeader: r.assHeader,
+    });
+  }
+  pasteInput.value = '';
+  if (batchItems.length === 0) {
+    fileNameEl.textContent = '';
+    statusLine.textContent = i18n.unreadable;
+  } else if (batchItems.length === 1) {
+    const only = batchItems[0];
+    batchItems = [];
+    cues = only.cues;
+    sourceFormat = only.format;
+    parseWarnings = only.warnings;
+    sourceAssHeader = only.assHeader;
+    baseName = only.base;
+    fileNameEl.textContent = only.name;
+    statusLine.textContent = fmtMsg(i18n.detectedFormat, {
+      format: only.format.toUpperCase(),
+      count: only.cues.length,
+    });
+  } else {
+    fileNameEl.textContent = fmtMsg(i18n.batchFilesCount, { files: batchItems.length });
+  }
+  fileInput.value = '';
+  render();
 }
 
 dropZone.addEventListener('click', () => fileInput.click());
 dropZone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
-fileInput.addEventListener('change', () => readFile(fileInput.files?.[0]));
+fileInput.addEventListener('change', () => readFiles(fileInput.files));
 ['dragover', 'dragenter'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag'); }));
 ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag'); }));
-dropZone.addEventListener('drop', (e) => readFile(e.dataTransfer?.files?.[0]));
+dropZone.addEventListener('drop', (e) => readFiles(e.dataTransfer?.files));
 pasteInput.addEventListener('input', () => { fileNameEl.textContent = ''; loadSource(pasteInput.value, ''); });
 
 outFmt.addEventListener('change', render);
+fpsSelect.addEventListener('change', render);
+stripSdh.addEventListener('change', render);
 shiftSec.addEventListener('input', () => setShift((parseFloat(shiftSec.value) || 0) * 1000));
 shiftMs.addEventListener('input', () => setShift(parseInt(shiftMs.value, 10) || 0));
 document.querySelectorAll<HTMLButtonElement>('[data-shift]').forEach((b) =>
-  b.addEventListener('click', () => setShift(currentShift() + parseInt(b.dataset.shift || '0', 10))));
+  b.addEventListener('click', () => {
+    const delta = parseInt(b.dataset.shift || '0', 10);
+    setShift(delta === 0 ? 0 : currentShift() + delta);
+  }));
+
+copyBtn.addEventListener('click', () => {
+  if (!currentText) return;
+  navigator.clipboard.writeText(currentText).then(() => {
+    const prev = copyBtn.textContent;
+    copyBtn.textContent = i18n.copiedBtn;
+    setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+  });
+});
 
 $('sampleBtn').addEventListener('click', () => {
   pasteInput.value = i18n.sampleText;
@@ -280,7 +517,8 @@ $('sampleBtn').addEventListener('click', () => {
 });
 $('clearBtn').addEventListener('click', () => {
   pasteInput.value = ''; fileNameEl.textContent = ''; fileInput.value = '';
-  cues = []; parseWarnings = []; sourceAssHeader = undefined;
+  cues = []; sourceFormat = null; parseWarnings = []; batchSkippedWarnings = [];
+  sourceAssHeader = undefined; batchItems = [];
   statusLine.textContent = i18n.noFile; render();
 });
 
@@ -291,12 +529,34 @@ const MIME: Record<SubFormat, string> = {
 };
 downloadBtn.addEventListener('click', () => {
   const fmt = outFmt.value as SubFormat;
-  const blob = new Blob([currentText], { type: MIME[fmt] });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${baseName}.${fmt}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  if (batchItems.length > 0) {
+    const usedNames = new Set<string>();
+    const entries = batchItems.map((item) => {
+      let outName = `${item.base}.${fmt}`;
+      let n = 2;
+      while (usedNames.has(outName)) outName = `${item.base}-${n++}.${fmt}`;
+      usedNames.add(outName);
+      const processed = processCues(item.cues).cues;
+      return {
+        name: outName,
+        content: serialize(processed, fmt, currentShift(), item.assHeader).text,
+      };
+    });
+    const zipBytes = createZip(entries);
+    const blob = new Blob([zipBytes], { type: 'application/zip' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `subtitles-converted-${fmt}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } else {
+    const blob = new Blob([currentText], { type: MIME[fmt] });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${baseName}.${fmt}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
   const ad = document.getElementById('afterDownload');
   if (ad) ad.hidden = false;
 });

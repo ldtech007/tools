@@ -14,7 +14,6 @@ const t = COPY[locale];
 
 const enPath = getLocalizedPath(path, 'en');
 const zhPath = getLocalizedPath(path, 'zh');
-const hasZhRoute = enPath === '/' || enPath === '/subtitle-converter/';
 const currentPath = getLocalizedPath(path, locale);
 const canonical = `${site}${currentPath}`;
 
@@ -22,6 +21,8 @@ const altLocale: Locale = locale === 'zh' ? 'en' : 'zh';
 const altPath = altLocale === 'zh' ? zhPath : enPath;
 const homePath = getLocalizedPath('/', locale);
 const converterPath = getLocalizedPath('/subtitle-converter/', locale);
+const splitMergePath = getLocalizedPath('/subtitle-split-merge/', locale);
+const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
 ---
 <!DOCTYPE html>
 <html lang={t.htmlLang}>
@@ -32,13 +33,9 @@ const converterPath = getLocalizedPath('/subtitle-converter/', locale);
   <meta name="description" content={description} />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="canonical" href={canonical} />
-  {hasZhRoute && (
-    <>
-      <link rel="alternate" hreflang="en" href={`${site}${enPath}`} />
-      <link rel="alternate" hreflang="zh-CN" href={`${site}${zhPath}`} />
-      <link rel="alternate" hreflang="x-default" href={`${site}${enPath}`} />
-    </>
-  )}
+  <link rel="alternate" hreflang="en" href={`${site}${enPath}`} />
+  <link rel="alternate" hreflang="zh-CN" href={`${site}${zhPath}`} />
+  <link rel="alternate" hreflang="x-default" href={`${site}${enPath}`} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
@@ -47,47 +44,45 @@ const converterPath = getLocalizedPath('/subtitle-converter/', locale);
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
-  {hasZhRoute && (
-    <script is:inline define:vars={{ locale, zhPath }}>
-      (function () {
-        try {
-          if (locale !== 'en') return;
-          var pref = localStorage.getItem('lang-pref');
-          if (pref === 'en') return;
-          if (pref === 'zh') {
-            location.replace(zhPath + location.search + location.hash);
-            return;
-          }
-          var langs = (navigator.languages && navigator.languages.length)
-            ? navigator.languages
-            : [navigator.language || ''];
-          var matched = 'en';
-          for (var i = 0; i < langs.length; i++) {
-            var l = String(langs[i] || '').toLowerCase();
-            if (l.indexOf('zh') === 0) { matched = 'zh'; break; }
-            if (l.indexOf('en') === 0) { matched = 'en'; break; }
-          }
-          if (matched === 'zh') {
-            location.replace(zhPath + location.search + location.hash);
-          }
-        } catch (e) {}
-      })();
-    </script>
-  )}
+  <script is:inline define:vars={{ locale, zhPath }}>
+    (function () {
+      try {
+        if (locale !== 'en') return;
+        var pref = localStorage.getItem('lang-pref');
+        if (pref === 'en') return;
+        if (pref === 'zh') {
+          location.replace(zhPath + location.search + location.hash);
+          return;
+        }
+        var langs = (navigator.languages && navigator.languages.length)
+          ? navigator.languages
+          : [navigator.language || ''];
+        var matched = 'en';
+        for (var i = 0; i < langs.length; i++) {
+          var l = String(langs[i] || '').toLowerCase();
+          if (l.indexOf('zh') === 0) { matched = 'zh'; break; }
+          if (l.indexOf('en') === 0) { matched = 'en'; break; }
+        }
+        if (matched === 'zh') {
+          location.replace(zhPath + location.search + location.hash);
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <header class="site-head">
     <a class="wordmark" href={homePath}>tools<span>.</span>ldtiger</a>
     <nav>
       <a href={converterPath}>{t.nav.subtitleConverter}</a>
-      {hasZhRoute && (
-        <a
-          class="lang-switch"
-          href={altPath}
-          data-set-lang={altLocale}
-          aria-label={t.nav.switchLangAria}
-        >{t.nav.switchLangLabel}</a>
-      )}
+      <a href={splitMergePath}>{t.nav.splitMerge}</a>
+      <a href={bilingualPath}>{t.nav.bilingualMerge}</a>
+      <a
+        class="lang-switch"
+        href={altPath}
+        data-set-lang={altLocale}
+        aria-label={t.nav.switchLangAria}
+      >{t.nav.switchLangLabel}</a>
     </nav>
   </header>
   <main>

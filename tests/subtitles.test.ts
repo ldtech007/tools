@@ -7,8 +7,11 @@ import {
   parseSubtitles,
   parseTimestamp,
   plainToAssText,
+  rescaleCues,
   serialize,
+  stripSdhCues,
 } from '../src/lib/subtitles.ts';
+import { createZip, crc32 } from '../src/lib/zip.ts';
 
 test('parseTimestamp handles 1-, 2-, and 3-digit fractions and optional hours', () => {
   assert.equal(parseTimestamp('00:01:02.5'), 62500);
@@ -122,4 +125,41 @@ test('decodeSubtitleBuffer decodes UTF-8 BOM, UTF-16LE BOM, and GB18030', () => 
   // GB18030/GBK bytes for "你好" (0xC4 0xE3 0xBA 0xC3)
   const gbk = new Uint8Array([0xc4, 0xe3, 0xba, 0xc3]);
   assert.deepEqual(decodeSubtitleBuffer(gbk.buffer), { text: '你好', encoding: 'gb18030' });
+});
+
+test('rescaleCues converts timestamps accurately between frame rates', () => {
+  const cues = [{ start: 10000, end: 20000, text: 'Test' }];
+  const rescaled = rescaleCues(cues, 25, 23.976);
+  assert.equal(rescaled[0].start, Math.round(10000 * (25 / 23.976)));
+  assert.equal(rescaled[0].end, Math.round(20000 * (25 / 23.976)));
+});
+
+test('stripSdhCues removes sound effects and drops empty SDH-only cues', () => {
+  const cues = [
+    { start: 1000, end: 2000, text: '[music playing]' },
+    { start: 3000, end: 5000, text: '(sighs) Hello there!' },
+    { start: 6000, end: 8000, text: '♪ La la la ♪' },
+    { start: 9000, end: 11000, text: '[door slams]\nWe need to go.' },
+  ];
+  const r = stripSdhCues(cues);
+  assert.equal(r.removed, 2);
+  assert.equal(r.cues.length, 2);
+  assert.equal(r.cues[0].text, 'Hello there!');
+  assert.equal(r.cues[1].text, 'We need to go.');
+});
+
+test('createZip builds a valid PKZIP archive with UTF-8 filenames and accurate CRC-32', () => {
+  const zip = createZip([
+    { name: 'part1.srt', content: '1\n00:00:01,000 --> 00:00:02,000\nHello\n' },
+    { name: '中文-part2.srt', content: '1\n00:00:01,000 --> 00:00:02,000\n你好\n' },
+  ]);
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  // Local file header signature PK\x03\x04
+  assert.equal(view.getUint32(0, true), 0x04034b50);
+  // EOCD signature PK\x05\x06 at the last 22 bytes
+  assert.equal(view.getUint32(zip.length - 22, true), 0x06054b50);
+  // Entry count in EOCD
+  assert.equal(view.getUint16(zip.length - 12, true), 2);
+  // Known CRC-32 of "123456789" is 0xCBF43926
+  assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
 });

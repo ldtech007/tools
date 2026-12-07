@@ -9,6 +9,8 @@ interface Props {
 const { locale } = Astro.props;
 const t = COPY[locale].home;
 const converterPath = getLocalizedPath('/subtitle-converter/', locale);
+const splitMergePath = getLocalizedPath('/subtitle-split-merge/', locale);
+const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
 ---
 <Layout title={t.title} description={t.description} path="/" locale={locale}>
 <div class="wrap">
@@ -24,12 +26,12 @@ const converterPath = getLocalizedPath('/subtitle-converter/', locale);
       <p>{t.subtitleCard.description}</p>
       <span class="tool-go">{t.subtitleCard.cta}</span>
     </a>
-    <a class="tool-card" href="/subtitle-split-merge/">
+    <a class="tool-card" href={splitMergePath}>
       <h2>{t.splitMergeCard.title}</h2>
       <p>{t.splitMergeCard.description}</p>
       <span class="tool-go">{t.splitMergeCard.cta}</span>
     </a>
-    <a class="tool-card" href="/subtitle-bilingual-merge/">
+    <a class="tool-card" href={bilingualPath}>
       <h2>{t.bilingualCard.title}</h2>
       <p>{t.bilingualCard.description}</p>
       <span class="tool-go">{t.bilingualCard.cta}</span>
@@ -39,8 +41,8 @@ const converterPath = getLocalizedPath('/subtitle-converter/', locale);
   <Subscribe locale={locale} />
 </div>
 <style>
-.tool-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:34px;max-width:900px}
-@media(max-width:640px){.tool-grid{grid-template-columns:1fr}}
+.tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;max-width:900px}
+@media(max-width:780px){.tool-grid{grid-template-columns:1fr}}
 .tool-card{
   display:block;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);padding:24px;color:var(--ink);

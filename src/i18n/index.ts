@@ -20,6 +20,8 @@ export interface SiteCopy {
   ogLocale: string;
   nav: {
     subtitleConverter: string;
+    splitMerge: string;
+    bilingualMerge: string;
     switchLangLabel: string;
     switchLangAria: string;
   };
@@ -73,6 +75,9 @@ export interface SiteCopy {
     clearBtn: string;
     statusInitial: string;
     outputFormatLabel: string;
+    fpsLabel: string;
+    fpsNone: string;
+    stripSdhLabel: string;
     shiftSecondsLabel: string;
     shiftMsLabel: string;
     quickShiftLabel: string;
@@ -80,6 +85,9 @@ export interface SiteCopy {
     previewLabel: string;
     previewPlaceholder: string;
     downloadBtn: string;
+    copyBtn: string;
+    copiedBtn: string;
+    resetShiftBtn: string;
     privacyNote: string;
     afterDownloadHeading: string;
     afterDownloadPitch: string;
@@ -102,6 +110,12 @@ export interface SiteCopy {
     runtime: {
       noFile: string;
       detectedFormat: string; // placeholders: {format}, {count}
+      batchSummary: string; // placeholders: {files}, {count}
+      batchFilesCount: string; // placeholder: {files}
+      batchSkippedFile: string; // placeholder: {name}
+      downloadZipBtn: string; // placeholder: {files}
+      removeBtn: string;
+      sdhRemoved: string; // placeholder: {count}
       unreadable: string;
       cueCount: string; // placeholders: {count}, {format}
       clamped: string; // placeholder: {count}
@@ -118,7 +132,9 @@ export const COPY: Record<Locale, SiteCopy> = {
     htmlLang: 'en',
     ogLocale: 'en_US',
     nav: {
-      subtitleConverter: 'Subtitle Converter',
+      subtitleConverter: 'Converter',
+      splitMerge: 'Split & Merge',
+      bilingualMerge: 'Bilingual',
       switchLangLabel: '中文',
       switchLangAria: 'Switch to Chinese',
     },
@@ -170,14 +186,17 @@ export const COPY: Record<Locale, SiteCopy> = {
       h1: 'Subtitle Converter',
       dek: 'Convert SRT, VTT and ASS subtitle files, shift the timing if the captions drift, and download the result. Everything happens on this page — your file is never uploaded to a server.',
       dropAria: 'Drop a subtitle file here, or click to choose one',
-      dropTitle: 'Drop an .srt, .vtt or .ass file here',
-      dropSubtitle: 'or click to choose a file — you can also paste the text below',
+      dropTitle: 'Drop one or more .srt, .vtt or .ass files here',
+      dropSubtitle: 'drop multiple files for batch conversion (.zip), or paste text below',
       pasteLabel: '…or paste subtitle text',
       pastePlaceholder: '1\n00:00:01,000 --> 00:00:03,500\nHello, world.',
       sampleBtn: 'Load a sample',
       clearBtn: 'Clear',
       statusInitial: 'No file yet.',
       outputFormatLabel: 'Convert to',
+      fpsLabel: 'Frame rate (FPS) fix',
+      fpsNone: 'No change',
+      stripSdhLabel: 'Remove SDH / sound effects (e.g. [music], (laughs), ♪)',
       shiftSecondsLabel: 'Shift timing (seconds)',
       shiftMsLabel: 'Shift timing (milliseconds)',
       quickShiftLabel: 'Quick shift',
@@ -186,6 +205,9 @@ export const COPY: Record<Locale, SiteCopy> = {
       previewLabel: 'Preview',
       previewPlaceholder: 'The converted subtitles will appear here.',
       downloadBtn: 'Download converted file',
+      copyBtn: 'Copy result',
+      copiedBtn: 'Copied!',
+      resetShiftBtn: 'Reset',
       privacyNote:
         'Private by design: conversion runs in your browser with JavaScript. Nothing is uploaded, stored or tracked — close the tab and the file is gone.',
       afterDownloadHeading: 'Got what you needed?',
@@ -260,6 +282,12 @@ export const COPY: Record<Locale, SiteCopy> = {
       runtime: {
         noFile: 'No file yet.',
         detectedFormat: 'Detected format: {format} · {count} cues',
+        batchSummary: 'Batch mode: {files} files · {count} total cues',
+        batchFilesCount: '{files} files selected',
+        batchSkippedFile: '{name}: could not be read as a subtitle file (skipped).',
+        downloadZipBtn: 'Download all {files} files (.zip)',
+        removeBtn: 'Remove',
+        sdhRemoved: '{count} SDH cue(s) removed.',
         unreadable: 'Could not read that as a subtitle file.',
         cueCount: '{count} cues → {format}',
         clamped: '{count} cue(s) would have started before 0 and were clamped to 00:00:00.',
@@ -287,7 +315,9 @@ and converting to VTT or ASS.
     htmlLang: 'zh-CN',
     ogLocale: 'zh_CN',
     nav: {
-      subtitleConverter: '字幕转换',
+      subtitleConverter: '格式转换',
+      splitMerge: '拆分与合并',
+      bilingualMerge: '双语合并',
       switchLangLabel: 'EN',
       switchLangAria: 'Switch to English',
     },
@@ -339,14 +369,17 @@ and converting to VTT or ASS.
       h1: '字幕格式转换器',
       dek: '支持 SRT、VTT、ASS 字幕互转，遇到字幕和画面不同步时还能一键平移时间轴，调好直接下载。全程本地处理，文件不会离开你的设备。',
       dropAria: '将字幕文件拖到这里，或点击选择文件',
-      dropTitle: '将 .srt、.vtt 或 .ass 字幕文件拖到这里',
-      dropSubtitle: '或点击选择文件，也可以直接在下方粘贴字幕内容',
+      dropTitle: '将一个或多个 .srt、.vtt 或 .ass 字幕文件拖到这里',
+      dropSubtitle: '支持一次拖入多个文件批量转换打包（.zip），也可以直接在下方粘贴文本',
       pasteLabel: '或者直接粘贴字幕文本',
       pastePlaceholder: '1\n00:00:01,000 --> 00:00:03,500\n你好，世界。',
       sampleBtn: '加载示例字幕',
       clearBtn: '清空',
       statusInitial: '尚未加载文件',
       outputFormatLabel: '目标格式',
+      fpsLabel: '帧率校正（解决越往后越不同步）',
+      fpsNone: '不修改帧率',
+      stripSdhLabel: '清理听障音效注释（自动移除 [music]、(laughs)、♪ 等）',
       shiftSecondsLabel: '时间轴偏移（秒）',
       shiftMsLabel: '时间轴偏移（毫秒）',
       quickShiftLabel: '快捷微调',
@@ -354,6 +387,9 @@ and converting to VTT or ASS.
       previewLabel: '转换预览',
       previewPlaceholder: '转换后的字幕内容会实时显示在这里。',
       downloadBtn: '下载转换后的字幕',
+      copyBtn: '复制结果',
+      copiedBtn: '已复制！',
+      resetShiftBtn: '重置',
       privacyNote:
         '隐私保障：所有转换都在浏览器本地通过 JavaScript 完成，不上传、不存储、不追踪——关掉页面，数据即刻清除。',
       afterDownloadHeading: '用得还顺手吗？',
@@ -428,6 +464,12 @@ and converting to VTT or ASS.
       runtime: {
         noFile: '尚未加载文件',
         detectedFormat: '已识别为 {format} 格式 · 共 {count} 条字幕',
+        batchSummary: '批量模式：共 {files} 个文件 · {count} 条字幕',
+        batchFilesCount: '已选择 {files} 个文件',
+        batchSkippedFile: '{name}：无法识别为字幕文件，已跳过。',
+        downloadZipBtn: '批量打包下载全部 {files} 个文件 (.zip)',
+        removeBtn: '移除',
+        sdhRemoved: '已清理 {count} 条纯音效/听障注释字幕。',
         unreadable: '无法识别为有效的字幕文件。',
         cueCount: '共 {count} 条字幕 → {format}',
         clamped: '有 {count} 条字幕平移后早于 00:00:00，已自动归零。',

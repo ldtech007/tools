@@ -294,6 +294,50 @@ Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
 
+/** Rescale cue timestamps when converting between video frame rates (e.g. 23.976 -> 25 fps). */
+export function rescaleCues(cues: Cue[], fromFps: number, toFps: number): Cue[] {
+  if (!fromFps || !toFps || fromFps === toFps) return cues;
+  const ratio = fromFps / toFps;
+  return cues.map((c) => ({
+    ...c,
+    start: Math.max(0, Math.round(c.start * ratio)),
+    end: Math.max(0, Math.round(c.end * ratio)),
+  }));
+}
+
+/**
+ * Remove common SDH (Subtitles for the Deaf and Hard of Hearing) annotations:
+ * bracketed sound effects like [music playing], (sighs), and musical note lines ♪ ... ♪.
+ * Cues that become completely empty are dropped.
+ */
+export function stripSdhCues(cues: Cue[]): { cues: Cue[]; removed: number } {
+  const out: Cue[] = [];
+  let removed = 0;
+  for (const c of cues) {
+    const cleaned = c.text
+      .split('\n')
+      .map((line) => {
+        if (/^\s*[♪♫].*[♪♫]\s*$/.test(line) || /^\s*[♪♫]+\s*$/.test(line)) return '';
+        return line
+          .replace(/\[[^\]]*\]/g, '')
+          .replace(/\([^)]*\)/g, '')
+          .replace(/[♪♫]/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .replace(/^[-–—]\s*$/, '')
+          .trim();
+      })
+      .filter((line) => line.length > 0)
+      .join('\n')
+      .trim();
+    if (!cleaned) {
+      removed++;
+    } else {
+      out.push({ ...c, text: cleaned });
+    }
+  }
+  return { cues: out, removed };
+}
+
 /** Serialise cues to the target format, applying the time shift (ms). */
 export function serialize(
   cues: Cue[],
