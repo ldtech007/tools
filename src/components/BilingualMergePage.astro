@@ -151,6 +151,14 @@ const runtimeConfig = JSON.stringify(
           : "Keep unmatched secondary lines as standalone cues (don't drop them)"}
       </span>
     </label>
+    <label class="tc-check">
+      <input type="checkbox" id="flattenLines" checked />
+      <span>
+        {isZh
+          ? '合并单语言内部换行（每门语言压成 1 行，防止双语叠成 4 行挡画面）'
+          : 'Merge line breaks within each language (1 clean line per language)'}
+      </span>
+    </label>
     <p class="tc-hint">
       {isZh
         ? '每条副字幕会自动归并到重叠度最高的主字幕，1 对 2 断句也不会丢行；选择 ASS 即可在播放器中区分主副字号与颜色。'
@@ -288,7 +296,7 @@ const runtimeConfig = JSON.stringify(
   align-items:center;text-align:center;overflow:hidden;
 }
 .tc-stage-empty{color:#9ca3b8;font-size:14px;margin:auto 0}
-.tc-stage-top,.tc-stage-bottom{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:92%}
+.tc-stage-top,.tc-stage-bottom{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96%}
 .tc-stage :global(.tc-sub-primary){
   color:#ffffff;font-size:20px;font-weight:700;line-height:1.35;white-space:pre-line;
   text-shadow:0 1px 4px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.95);
@@ -313,7 +321,7 @@ const fmtMsg = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => 
 const $ = (id) => document.getElementById(id);
 const preview = $('preview'), outFmt = $('outputFormat'), assLayout = $('assLayout');
 const assLayoutField = $('assLayoutField'), secondaryShift = $('secondaryShift');
-const keepUnmatched = $('keepUnmatched'), warnBox = $('warningBox');
+const keepUnmatched = $('keepUnmatched'), flattenLines = $('flattenLines'), warnBox = $('warningBox');
 const statusLine = $('statusLine'), cueCount = $('cueCount');
 const downloadBtn = $('downloadBtn'), copyBtn = $('copyBtn');
 const visualStage = $('visualStage'), stageTop = $('stageTop'), stageBottom = $('stageBottom');
@@ -403,10 +411,11 @@ function render() {
     return;
   }
   const keep = keepUnmatched.checked;
+  const flatten = flattenLines.checked;
   const { entries, matchedPrimary, matchedSecondary, unmatchedSecondary } = mergeBilingualCues(
     aCues,
     bCues,
-    { secondaryShiftMs: currentSecondaryShiftMs(), keepUnmatchedSecondary: keep },
+    { secondaryShiftMs: currentSecondaryShiftMs(), keepUnmatchedSecondary: keep, flattenLines: flatten },
   );
   currentEntries = entries;
   const fmt = outFmt.value;
@@ -552,6 +561,7 @@ outFmt.addEventListener('change', render);
 assLayout.addEventListener('change', render);
 secondaryShift.addEventListener('input', render);
 keepUnmatched.addEventListener('change', render);
+flattenLines.addEventListener('change', render);
 document.querySelectorAll('[data-shift]').forEach((b) =>
   b.addEventListener('click', () => {
     const delta = parseInt(b.dataset.shift || '0', 10);

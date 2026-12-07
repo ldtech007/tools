@@ -767,6 +767,10 @@ copyBtn.addEventListener('click', () => {
 });
 
 $('sampleBtn').addEventListener('click', () => {
+  fpsSelect.value = '';
+  stripSdh.checked = false;
+  shiftMs.value = '0';
+  shiftSec.value = '0';
   pasteInput.value = i18n.sampleText;
   fileNameEl.textContent = `${i18n.sampleBaseName}.srt`;
   baseName = i18n.sampleBaseName;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeBilingualCues, serializeBilingual } from '../src/lib/bilingual.ts';
+import { flattenLanguageLines, mergeBilingualCues, serializeBilingual } from '../src/lib/bilingual.ts';
 import type { Cue } from '../src/lib/subtitles.ts';
 
 test('mergeBilingualCues supports 1-to-many pairing without dropping secondary lines', () => {
@@ -61,7 +61,22 @@ test('serializeBilingual outputs dual-style ASS for stacked and top-bottom layou
   assert.match(stacked, /Dialogue: 0,0:00:01\.00,0:00:03\.00,Primary,,0,0,0,,你好/);
 
   const topBottom = serializeBilingual(entries, 'ass', 'top-bottom');
+  assert.match(topBottom, /WrapStyle: 0/);
   assert.match(topBottom, /Style: Secondary,.*,8,24,24,16,1/);
+});
+
+test('flattenLanguageLines joins CJK without spaces and Latin with spaces', () => {
+  assert.equal(flattenLanguageLines('这一集我们终于\n离开城市。'), '这一集我们终于离开城市。');
+  assert.equal(flattenLanguageLines('In this episode, we finally\nleave the city behind.'), 'In this episode, we finally leave the city behind.');
+
+  const primary: Cue[] = [{ start: 1000, end: 4000, text: '这一集我们终于\n离开城市。' }];
+  const secondary: Cue[] = [
+    { start: 1000, end: 2400, text: 'In this episode,' },
+    { start: 2500, end: 4000, text: 'we leave the city.' },
+  ];
+  const r = mergeBilingualCues(primary, secondary, { flattenLines: true });
+  assert.equal(r.entries[0].primary, '这一集我们终于离开城市。');
+  assert.equal(r.entries[0].secondary, 'In this episode, we leave the city.');
 });
 
 test('serializeBilingual outputs clean SRT and WebVTT', () => {

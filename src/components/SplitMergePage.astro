@@ -555,6 +555,7 @@ Home at last — try splitting
 this file at 00:01:00,000.
 `;
 $('splitSampleBtn').addEventListener('click', () => {
+  $('splitAt').value = '00:01:00,000';
   $('splitPasteInput').value = SPLIT_SAMPLE;
   $('splitFileName').textContent = 'sample.srt';
   splitBase = 'sample';

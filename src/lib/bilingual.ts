@@ -12,6 +12,27 @@ export interface BilingualMergeOptions {
   secondaryShiftMs?: number;
   /** Keep secondary cues that overlap no primary cue as standalone entries. */
   keepUnmatchedSecondary?: boolean;
+  /** Join multi-line text within each language into a single line (CJK-aware). */
+  flattenLines?: boolean;
+}
+
+const CJK_BOUNDARY = /[\u3000-\u303F\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+
+/** Join internal newlines into a single line: no space across CJK boundaries, space otherwise. */
+export function flattenLanguageLines(text: string): string {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length <= 1) return lines[0] ?? '';
+  let out = lines[0];
+  for (let i = 1; i < lines.length; i++) {
+    const prevLast = out[out.length - 1] || '';
+    const nextFirst = lines[i][0] || '';
+    const sep = CJK_BOUNDARY.test(prevLast) || CJK_BOUNDARY.test(nextFirst) ? '' : ' ';
+    out += sep + lines[i];
+  }
+  return out;
 }
 
 export interface BilingualEntry {
@@ -40,6 +61,8 @@ export function mergeBilingualCues(
 ): BilingualMergeResult {
   const shiftMs = options.secondaryShiftMs ?? 0;
   const keepUnmatched = options.keepUnmatchedSecondary ?? true;
+  const flatten = options.flattenLines ?? false;
+  const fmtText = (t: string) => (flatten ? flattenLanguageLines(t) : t);
 
   const shiftedSecondary = secondary.map((s) => ({
     ...s,
@@ -78,16 +101,16 @@ export function mergeBilingualCues(
       return {
         start: p.start,
         end: p.end,
-        primary: p.text,
-        secondary: secLines.join('\n'),
+        primary: fmtText(p.text),
+        secondary: fmtText(secLines.join('\n')),
       };
     }
-    return { start: p.start, end: p.end, primary: p.text };
+    return { start: p.start, end: p.end, primary: fmtText(p.text) };
   });
 
   if (keepUnmatched && unmatched.length) {
     for (const s of unmatched) {
-      entries.push({ start: s.start, end: s.end, secondary: s.text });
+      entries.push({ start: s.start, end: s.end, secondary: fmtText(s.text) });
     }
     entries.sort((a, b) => a.start - b.start || a.end - b.end);
   }
@@ -108,6 +131,7 @@ function buildBilingualAssHeader(layout: AssBilingualLayout): string {
   return `[Script Info]
 Title: Bilingual subtitles
 ScriptType: v4.00+
+WrapStyle: 0
 PlayResX: 1280
 PlayResY: 720
 Collisions: Normal
