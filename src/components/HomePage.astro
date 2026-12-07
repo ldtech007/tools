@@ -18,6 +18,12 @@ const activeCategories = getActiveCategories();
 
 const isZh = locale === 'zh';
 const allLabel = isZh ? '全部工具' : 'All Tools';
+const favLabel = isZh ? '已收藏' : 'Favorites';
+const addFavLabel = isZh ? '收藏工具' : 'Add to favorites';
+const removeFavLabel = isZh ? '取消收藏' : 'Remove from favorites';
+const noFavsText = isZh
+  ? '还没有收藏任何工具，点击卡片右上角的 ★ 即可收藏。'
+  : 'No favorite tools yet. Click the star on any tool card to save it here.';
 const searchPlaceholder = isZh
   ? '搜索工具，例如：时间戳、SRT、双语、拆分...'
   : 'Filter tools, e.g. timestamp, SRT, bilingual, split...';
@@ -55,6 +61,9 @@ const jsonLd = {
     <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">
       {allLabel} <span class="cat-count">{liveTools.length}</span>
     </button>
+    <button type="button" class="cat-tab" data-cat="favorites" role="tab" aria-selected="false">
+      ★ {favLabel} <span class="cat-count" id="favTabCount">0</span>
+    </button>
     {activeCategories.map((cat) => {
       const count = liveTools.filter((tool) => tool.category === cat.id).length;
       return (
@@ -79,23 +88,47 @@ const jsonLd = {
         .join(' ')
         .toLowerCase();
       return (
-        <a
+        <article
           class="tool-card"
-          href={getLocalizedPath(tool.path, locale)}
+          data-id={tool.id}
           data-cat={tool.category}
           data-search={searchBlob}
         >
           <div>
-            <div class="tag-row">
-              {tool.tags.map((tag) => (
-                <span class="tag">{tag}</span>
-              ))}
+            <div class="tool-card-top">
+              <div class="tag-row">
+                {tool.tags.map((tag) => (
+                  <span class="tag">{tag}</span>
+                ))}
+              </div>
+              <button
+                type="button"
+                class="fav-btn"
+                data-fav-id={tool.id}
+                aria-pressed="false"
+                aria-label={`${addFavLabel}: ${copy.name}`}
+                title={addFavLabel}
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                  <path
+                    d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
             </div>
-            <h2>{copy.name}</h2>
+            <h2>
+              <a class="tool-card-link" href={getLocalizedPath(tool.path, locale)}>
+                {copy.name}
+              </a>
+            </h2>
             <p>{copy.description}</p>
           </div>
-          <span class="tool-go">{copy.cta}</span>
-        </a>
+          <span class="tool-go" aria-hidden="true">{copy.cta}</span>
+        </article>
       );
     })}
   </div>
@@ -104,28 +137,88 @@ const jsonLd = {
   <Subscribe locale={locale} />
 </div>
 
-<script is:inline>
+<script is:inline define:vars={{ addFavLabel, removeFavLabel, noMatchText, noFavsText }}>
   (function () {
+    var FAV_KEY = 'ldtiger-fav-tools';
     var input = document.getElementById('homeFilterInput');
     var tabs = document.querySelectorAll('.cat-tab');
     var cards = document.querySelectorAll('#homeToolGrid .tool-card');
     var noMatch = document.getElementById('homeNoMatch');
+    var favCountEl = document.getElementById('favTabCount');
     var currentCat = 'all';
+
+    function loadFavs() {
+      try {
+        var raw = localStorage.getItem(FAV_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveFavs(list) {
+      try {
+        localStorage.setItem(FAV_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    var favSet = new Set(loadFavs());
+
+    function syncFavUi() {
+      var activeCount = 0;
+      cards.forEach(function (card) {
+        var id = card.getAttribute('data-id') || '';
+        var isFav = favSet.has(id);
+        if (isFav) activeCount++;
+        var btn = card.querySelector('.fav-btn');
+        if (btn) {
+          btn.classList.toggle('is-fav', isFav);
+          btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+          var title = card.querySelector('.tool-card-link');
+          var name = title ? title.textContent.trim() : '';
+          var label = isFav ? removeFavLabel : addFavLabel;
+          btn.setAttribute('aria-label', label + (name ? ': ' + name : ''));
+          btn.setAttribute('title', label);
+        }
+      });
+      if (favCountEl) favCountEl.textContent = String(activeCount);
+    }
 
     function applyFilter() {
       var q = input ? String(input.value || '').trim().toLowerCase() : '';
       var visible = 0;
       cards.forEach(function (card) {
+        var id = card.getAttribute('data-id') || '';
         var cat = card.getAttribute('data-cat');
         var blob = card.getAttribute('data-search') || '';
-        var okCat = currentCat === 'all' || cat === currentCat;
+        var okCat =
+          currentCat === 'all' ||
+          (currentCat === 'favorites' ? favSet.has(id) : cat === currentCat);
         var okQuery = !q || blob.indexOf(q) !== -1;
         var show = okCat && okQuery;
         card.style.display = show ? '' : 'none';
         if (show) visible++;
       });
-      if (noMatch) noMatch.hidden = visible > 0;
+      if (noMatch) {
+        noMatch.textContent = currentCat === 'favorites' && !q ? noFavsText : noMatchText;
+        noMatch.hidden = visible > 0;
+      }
     }
+
+    document.querySelectorAll('.fav-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var id = btn.getAttribute('data-fav-id');
+        if (!id) return;
+        if (favSet.has(id)) favSet.delete(id);
+        else favSet.add(id);
+        saveFavs(Array.from(favSet));
+        syncFavUi();
+        if (currentCat === 'favorites') applyFilter();
+      });
+    });
 
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
@@ -140,6 +233,8 @@ const jsonLd = {
     });
 
     if (input) input.addEventListener('input', applyFilter);
+
+    syncFavUi();
 
     // Support direct hash links like /#cat-dev
     var hash = location.hash || '';
@@ -178,12 +273,31 @@ const jsonLd = {
 @media(max-width:860px){.tool-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:580px){.tool-grid{grid-template-columns:1fr}}
 .tool-card{
+  position:relative;
   display:flex;flex-direction:column;justify-content:space-between;
   background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);padding:22px;color:var(--ink);
+  transition:border-color .15s ease;
 }
-a.tool-card:hover{border-color:var(--brand);text-decoration:none}
+.tool-card:hover{border-color:var(--brand)}
+.tool-card-top{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+}
+.tool-card-top .tag-row{margin-bottom:10px}
+.fav-btn{
+  position:relative;z-index:2;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;flex-shrink:0;margin:-4px -4px 0 0;
+  border:1px solid transparent;border-radius:10px;
+  background:transparent;color:var(--muted);cursor:pointer;
+}
+.fav-btn:hover{border-color:var(--line);background:var(--bg);color:var(--brand)}
+.fav-btn.is-fav{color:#f59e0b}
+.fav-btn.is-fav svg path{fill:#f59e0b;stroke:#f59e0b}
 .tool-card h2{margin:0 0 8px;font-size:20px}
+.tool-card-link{color:inherit;text-decoration:none}
+.tool-card-link:hover{text-decoration:none}
+.tool-card-link::after{content:'';position:absolute;inset:0;border-radius:var(--radius)}
 .tool-card p{margin:0;color:var(--muted);font-size:15px}
 .tool-go{display:inline-block;margin-top:16px;color:var(--brand);font-weight:700;font-size:14.5px}
 .home-no-match{margin:28px 0;color:var(--muted);font-size:15px}
