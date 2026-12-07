@@ -316,6 +316,102 @@ let baseName = i18n.defaultBaseName;
 let currentText = '';
 let batchItems: BatchItem[] = [];
 let activeBatchIdx = 0;
+let downloadedAfterEdit = false;
+
+const SESSION_KEY = 'subtitle-converter-draft-v1';
+
+function hasAnyEditedItem(): boolean {
+  if (batchItems.length > 0) return batchItems.some((item) => item.edited);
+  return singleOriginalText !== null && pasteInput.value !== singleOriginalText;
+}
+
+function saveDraft() {
+  try {
+    if (batchItems.length === 0 && !pasteInput.value.trim()) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return;
+    }
+    const payload = {
+      outFmt: outFmt.value,
+      fps: fpsSelect.value,
+      stripSdh: stripSdh.checked,
+      shiftMs: currentShift(),
+      activeBatchIdx,
+      batchItems: batchItems.map((it) => ({
+        name: it.name,
+        base: it.base,
+        rawText: it.rawText,
+        originalText: it.originalText,
+      })),
+      singleText: batchItems.length === 0 ? pasteInput.value : '',
+      singleOriginalText: batchItems.length === 0 ? singleOriginalText : null,
+      singleOriginalName: batchItems.length === 0 ? singleOriginalName : '',
+      baseName,
+    };
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore quota / privacy mode errors gracefully.
+  }
+}
+
+function restoreDraft() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.outFmt) outFmt.value = d.outFmt;
+    if (typeof d.fps === 'string') fpsSelect.value = d.fps;
+    if (typeof d.stripSdh === 'boolean') stripSdh.checked = d.stripSdh;
+    if (typeof d.shiftMs === 'number' && Number.isFinite(d.shiftMs)) {
+      shiftMs.value = String(Math.round(d.shiftMs));
+      shiftSec.value = String(Math.round(d.shiftMs) / 1000);
+    }
+    if (Array.isArray(d.batchItems) && d.batchItems.length > 0) {
+      batchItems = d.batchItems
+        .map((it: { name: string; base: string; rawText: string; originalText: string }) => {
+          const r = parseSubtitles(it.rawText, it.name, i18n.locale);
+          const origParse = parseSubtitles(it.originalText, it.name, i18n.locale);
+          const format = r.format || origParse.format;
+          if (!format) return null;
+          return {
+            name: it.name,
+            base: it.base,
+            format,
+            rawText: it.rawText,
+            originalText: it.originalText,
+            edited: it.rawText !== it.originalText,
+            cues: r.cues,
+            warnings: r.warnings,
+            assHeader: r.assHeader,
+          } as BatchItem;
+        })
+        .filter((x: BatchItem | null): x is BatchItem => x !== null);
+      if (batchItems.length > 0) {
+        activeBatchIdx = Math.min(Math.max(0, d.activeBatchIdx || 0), batchItems.length - 1);
+        pasteInput.value = batchItems[activeBatchIdx].rawText;
+        fileNameEl.textContent = fmtMsg(i18n.batchFilesCount, { files: batchItems.length });
+        return;
+      }
+    }
+    if (typeof d.singleText === 'string' && d.singleText.trim()) {
+      pasteInput.value = d.singleText;
+      singleOriginalText = typeof d.singleOriginalText === 'string' ? d.singleOriginalText : null;
+      singleOriginalName = typeof d.singleOriginalName === 'string' ? d.singleOriginalName : '';
+      if (singleOriginalName) fileNameEl.textContent = singleOriginalName;
+      if (typeof d.baseName === 'string' && d.baseName) baseName = d.baseName;
+      const r = parseSubtitles(d.singleText, singleOriginalName, i18n.locale);
+      cues = r.cues;
+      sourceFormat = r.format;
+      parseWarnings = r.warnings;
+      sourceAssHeader = r.assHeader;
+      statusLine.textContent = r.format
+        ? fmtMsg(i18n.detectedFormat, { format: r.format.toUpperCase(), count: r.cues.length })
+        : i18n.unreadable;
+    }
+  } catch {
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+}
 
 function currentShift() { return parseInt(shiftMs.value, 10) || 0; }
 
@@ -483,6 +579,7 @@ function render() {
     const all = [...batchSkippedWarnings, ...allWarnings, ...extra];
     warnBox.hidden = !all.length;
     warnBox.textContent = all.length ? i18n.headsUp + all.join('\n• ') : '';
+    saveDraft();
     return;
   }
 
@@ -510,6 +607,7 @@ function render() {
   const all = [...batchSkippedWarnings, ...parseWarnings, ...extra];
   warnBox.hidden = !all.length;
   warnBox.textContent = all.length ? i18n.headsUp + all.join('\n• ') : '';
+  saveDraft();
 }
 
 function loadSource(text: string, name: string, saveAsOriginal = false) {
@@ -626,6 +724,7 @@ fileInput.addEventListener('change', () => readFiles(fileInput.files));
 ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag'); }));
 dropZone.addEventListener('drop', (e) => readFiles(e.dataTransfer?.files));
 pasteInput.addEventListener('input', () => {
+  downloadedAfterEdit = false;
   if (batchItems.length > 0) {
     const item = batchItems[activeBatchIdx];
     if (!item) return;
@@ -716,9 +815,19 @@ downloadBtn.addEventListener('click', () => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  downloadedAfterEdit = true;
   const ad = document.getElementById('afterDownload');
   if (ad) ad.hidden = false;
 });
+
+window.addEventListener('beforeunload', (e) => {
+  if (hasAnyEditedItem() && !downloadedAfterEdit) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+restoreDraft();
 render();
 </script>
 </Layout>
