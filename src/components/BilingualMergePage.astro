@@ -31,6 +31,8 @@ const runtimeConfig = JSON.stringify(
         keptStandalone: '已独立保留',
         dropped: '已丢弃',
         copied: '已复制！',
+        primaryPrefix: '主语言：',
+        secondaryPrefix: '副语言：',
         headsUp: '提示：\n• ',
         stagePlaceholder: '导入两份字幕后，这里会实时模拟双语字幕在视频画面中的显示效果',
         stageCounter: '第 {i} / {total} 条 · {time}',
@@ -48,6 +50,8 @@ const runtimeConfig = JSON.stringify(
         keptStandalone: 'kept standalone',
         dropped: 'dropped',
         copied: 'Copied!',
+        primaryPrefix: 'Primary: ',
+        secondaryPrefix: 'Secondary: ',
         headsUp: 'Heads up:\n• ',
         stagePlaceholder: 'Add both subtitle files to preview how they look on screen',
         stageCounter: 'Cue {i} / {total} · {time}',
@@ -380,8 +384,8 @@ function renderStage() {
 function render() {
   assLayoutField.hidden = outFmt.value !== 'ass';
   const allWarnings = [
-    ...aWarnings.map((w) => `Primary: ${w}`),
-    ...bWarnings.map((w) => `Secondary: ${w}`),
+    ...aWarnings.map((w) => `${i18n.primaryPrefix || 'Primary: '}${w}`),
+    ...bWarnings.map((w) => `${i18n.secondaryPrefix || 'Secondary: '}${w}`),
   ];
   warnBox.hidden = !allWarnings.length;
   warnBox.textContent = allWarnings.length ? i18n.headsUp + allWarnings.join('\n• ') : '';
@@ -538,7 +542,7 @@ $('sampleBtn').addEventListener('click', () => {
   secondaryShift.value = '0';
   $('aPasteInput').value = SAMPLE_A;
   $('bPasteInput').value = SAMPLE_B;
-  $('aFileName').textContent = ''; $('bFileName').textContent = '';
+  $('aFileName').textContent = 'sample-zh.srt'; $('bFileName').textContent = 'sample-en.srt';
   aBase = 'sample-zh'; bBase = 'sample-en';
   loadSide('a', SAMPLE_A, 'sample-zh.srt');
   loadSide('b', SAMPLE_B, 'sample-en.srt');

@@ -35,8 +35,10 @@ const runtimeConfig = JSON.stringify(
         mergeReady: '已就绪，共 {n} 份字幕文件。',
         mergeCount: '{files} 份文件 · 共合并 {total} 条字幕',
         mergeUnreadable: '无法识别该文件，未添加到列表。',
+        mergeSkippedFile: '{name}：无法识别为字幕文件，已跳过。',
         mergePasteFirst: '请先粘贴字幕文本。',
         mergeItem: '{name} — {count} 条字幕',
+        mergeFilesCount: '已选择 {n} 个文件',
         copied: '已复制！',
         removeBtn: '移除',
         headsUp: '提示：\n• ',
@@ -58,8 +60,10 @@ const runtimeConfig = JSON.stringify(
         mergeReady: '{n} files ready.',
         mergeCount: '{files} files · {total} cues merged',
         mergeUnreadable: 'Could not read that as a subtitle file — nothing added.',
+        mergeSkippedFile: '{name}: could not be read as a subtitle file (skipped).',
         mergePasteFirst: 'Paste some subtitle text first.',
         mergeItem: '{name} — {count} cues',
+        mergeFilesCount: '{n} files selected',
         copied: 'Copied!',
         removeBtn: 'Remove',
         headsUp: 'Heads up:\n• ',
@@ -552,7 +556,7 @@ this file at 00:01:00,000.
 `;
 $('splitSampleBtn').addEventListener('click', () => {
   $('splitPasteInput').value = SPLIT_SAMPLE;
-  $('splitFileName').textContent = '';
+  $('splitFileName').textContent = 'sample.srt';
   splitBase = 'sample';
   loadSplitSource(SPLIT_SAMPLE, 'sample.srt');
 });
@@ -565,6 +569,7 @@ $('splitClearBtn').addEventListener('click', () => {
 
 /* ---------- MERGE ---------- */
 let mergeFiles = [];
+let mergeSkippedWarnings = [];
 let mergePasteCount = 0;
 let mergedFullText = '';
 
@@ -605,14 +610,26 @@ function renderMerge() {
   } else {
     $('mergeStatusLine').textContent = fmtMsg(i18n.mergeReady, { n: mergeFiles.length });
   }
-  const allWarnings = mergeFiles.flatMap((f) => f.warnings.map((w) => `${f.name}: ${w}`));
+  $('mergeFileName').textContent = mergeFiles.length === 0
+    ? ''
+    : mergeFiles.length === 1
+      ? mergeFiles[0].name
+      : fmtMsg(i18n.mergeFilesCount, { n: mergeFiles.length });
+  const allWarnings = [
+    ...mergeSkippedWarnings,
+    ...mergeFiles.flatMap((f) => f.warnings.map((w) => `${f.name}: ${w}`)),
+  ];
   showWarnings($('mergeWarn'), allWarnings);
 }
 
-function addMergeSource(text, name) {
+function addMergeSource(text, name, fromBatch = false) {
   const r = parseSubtitles(text, name || '', i18n.locale || 'en');
   if (!r.format) {
-    $('mergeStatusLine').textContent = i18n.mergeUnreadable;
+    if (fromBatch && name) {
+      mergeSkippedWarnings.push(fmtMsg(i18n.mergeSkippedFile, { name }));
+    } else {
+      $('mergeStatusLine').textContent = i18n.mergeUnreadable;
+    }
     return;
   }
   mergeFiles.push({
@@ -622,15 +639,17 @@ function addMergeSource(text, name) {
     warnings: r.warnings,
     assHeader: r.assHeader,
   });
-  renderMerge();
+  if (!fromBatch) renderMerge();
 }
 
-function readMergeFiles(files) {
-  [...(files || [])].slice(0, 20 - mergeFiles.length).forEach((file) => {
-    $('mergeFileName').textContent = file.name;
-    decodeSubtitleFile(file).then(({ text }) => addMergeSource(text, file.name));
-  });
+async function readMergeFiles(files) {
+  const list = [...(files || [])].slice(0, 20 - mergeFiles.length);
+  for (const file of list) {
+    const { text } = await decodeSubtitleFile(file);
+    addMergeSource(text, file.name, true);
+  }
   $('mergeFileInput').value = '';
+  renderMerge();
 }
 
 const mergeDrop = $('mergeDropZone');
@@ -692,12 +711,16 @@ Nothing is dropped, nothing
 is re-timed.
 `;
 $('mergeSampleBtn').addEventListener('click', () => {
-  addMergeSource(MERGE_SAMPLE_A, 'sample-a.srt');
-  addMergeSource(MERGE_SAMPLE_B, 'sample-b.srt');
+  mergeFiles = [];
+  mergeSkippedWarnings = [];
+  addMergeSource(MERGE_SAMPLE_A, 'sample-a.srt', true);
+  addMergeSource(MERGE_SAMPLE_B, 'sample-b.srt', true);
+  renderMerge();
 });
 $('mergeClearBtn').addEventListener('click', () => {
   $('mergePasteInput').value = ''; $('mergeFileName').textContent = ''; $('mergeFileInput').value = '';
   mergeFiles = [];
+  mergeSkippedWarnings = [];
   renderMerge();
 });
 
