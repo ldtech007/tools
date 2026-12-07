@@ -151,7 +151,7 @@ const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
 </style>
 
 <script>
-import { parseSubtitles, serialize, type Cue, type SubFormat, type SubLocale } from '../lib/subtitles.ts';
+import { decodeSubtitleFile, parseSubtitles, serialize, type Cue, type SubFormat, type SubLocale } from '../lib/subtitles.ts';
 
 interface RuntimeI18n {
   locale: SubLocale;
@@ -201,6 +201,7 @@ const downloadBtn = $<HTMLButtonElement>('downloadBtn');
 
 let cues: Cue[] = [];
 let parseWarnings: string[] = [];
+let sourceAssHeader: string | undefined;
 let baseName = i18n.defaultBaseName;
 let currentText = '';
 
@@ -220,7 +221,7 @@ function render() {
     downloadBtn.disabled = true;
   } else {
     const fmt = outFmt.value as SubFormat;
-    const out = serialize(cues, fmt, currentShift());
+    const out = serialize(cues, fmt, currentShift(), sourceAssHeader);
     preview.value = out.text;
     currentText = out.text;
     cueCount.textContent = fmtMsg(i18n.cueCount, { count: cues.length, format: fmt.toUpperCase() });
@@ -236,6 +237,7 @@ function loadSource(text: string, name: string) {
   const r = parseSubtitles(text, name || '', i18n.locale);
   cues = r.cues;
   parseWarnings = r.warnings;
+  sourceAssHeader = r.assHeader;
   if (name) baseName = name.replace(/\.[^.]+$/, '') || i18n.defaultBaseName;
   statusLine.textContent = r.format
     ? fmtMsg(i18n.detectedFormat, { format: r.format.toUpperCase(), count: r.cues.length })
@@ -249,7 +251,11 @@ function loadSource(text: string, name: string) {
 function readFile(file?: File | null) {
   if (!file) return;
   fileNameEl.textContent = file.name;
-  file.text().then((t) => { pasteInput.value = t; loadSource(t, file.name); });
+  decodeSubtitleFile(file).then(({ text }) => {
+    pasteInput.value = text;
+    loadSource(text, file.name);
+    fileInput.value = '';
+  });
 }
 
 dropZone.addEventListener('click', () => fileInput.click());
@@ -273,7 +279,8 @@ $('sampleBtn').addEventListener('click', () => {
   loadSource(i18n.sampleText, `${i18n.sampleBaseName}.srt`);
 });
 $('clearBtn').addEventListener('click', () => {
-  pasteInput.value = ''; fileNameEl.textContent = ''; cues = []; parseWarnings = [];
+  pasteInput.value = ''; fileNameEl.textContent = ''; fileInput.value = '';
+  cues = []; parseWarnings = []; sourceAssHeader = undefined;
   statusLine.textContent = i18n.noFile; render();
 });
 

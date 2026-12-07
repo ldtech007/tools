@@ -62,17 +62,40 @@ const description = 'Merge two subtitle files — for example Chinese and Englis
       <div class="tc-field">
         <label for="outputFormat">Download merged file as</label>
         <select id="outputFormat">
+          <option value="ass">ASS (.ass) — Dual styles (recommended)</option>
           <option value="srt">SRT (.srt)</option>
           <option value="vtt">WebVTT (.vtt)</option>
-          <option value="ass">ASS (.ass)</option>
         </select>
       </div>
+      <div class="tc-field" id="assLayoutField">
+        <label for="assLayout">ASS dual-language layout</label>
+        <select id="assLayout">
+          <option value="stacked">Bottom stacked (Primary white + Secondary yellow)</option>
+          <option value="top-bottom">Top &amp; bottom split (Secondary top, Primary bottom)</option>
+        </select>
+      </div>
+      <div class="tc-field">
+        <label for="secondaryShift">Secondary timing shift (seconds)</label>
+        <input type="number" id="secondaryShift" step="0.1" value="0" />
+      </div>
+      <div class="tc-field tc-presets">
+        <span class="tc-preset-label">Quick shift secondary</span>
+        <div>
+          <button type="button" class="chip" data-shift="-1000">−1s</button>
+          <button type="button" class="chip" data-shift="-500">−0.5s</button>
+          <button type="button" class="chip" data-shift="500">+0.5s</button>
+          <button type="button" class="chip" data-shift="1000">+1s</button>
+          <button type="button" class="chip" data-shift="0">Reset</button>
+        </div>
+      </div>
     </div>
-    <p class="tc-hint">Each primary cue is paired with the secondary cue whose
-    time range overlaps it most. The merged cue keeps the primary cue's
-    timing, with the primary line first and the secondary line second.
-    A secondary cue that overlaps no primary cue is left out — and counted
-    below, so you can see exactly what was dropped.</p>
+    <label class="tc-check">
+      <input type="checkbox" id="keepUnmatched" checked />
+      <span>Keep unmatched secondary lines as standalone cues (don't drop them)</span>
+    </label>
+    <p class="tc-hint">Every secondary cue is matched to the primary cue it overlaps most,
+    so 1-to-2 splits never lose lines. Choose ASS to automatically style the primary
+    language (larger, white) and secondary language (smaller, soft yellow) separately.</p>
 
     <div class="tc-warnings" id="warningBox" hidden></div>
     <label class="tc-label" for="preview">Preview — first 10 merged cues</label>
@@ -80,6 +103,7 @@ const description = 'Merge two subtitle files — for example Chinese and Englis
       placeholder="The merged bilingual subtitles will appear here."></textarea>
     <div class="tc-row">
       <button class="btn btn-grad" type="button" id="downloadBtn" disabled>Download merged file</button>
+      <button class="btn btn-ghost" type="button" id="copyBtn" disabled>Copy result</button>
       <span class="tc-status" id="cueCount"></span>
     </div>
     <p class="tc-privacy">Private by design: merging runs in your browser with
@@ -124,13 +148,13 @@ const description = 'Merge two subtitle files — for example Chinese and Englis
   <div class="faq">
     <h2>FAQ</h2>
     <details><summary>What if the two files have different numbers of cues?<span>+</span></summary>
-      <p>That is normal — fansub files rarely line up one-to-one. Each primary cue is matched with the secondary cue that overlaps it most. A primary cue with no overlapping partner keeps its own line only, and a secondary cue with no partner is dropped; the status line reports both counts so nothing disappears silently.</p></details>
+      <p>That is normal — fansub files rarely line up one-to-one. Each secondary cue is assigned to the primary cue it overlaps most, so when two secondary cues fall inside one primary cue, both are combined instead of dropping the second line. Any secondary cue with no overlapping primary cue can either be kept as a standalone cue (default) or dropped.</p></details>
     <details><summary>Does this translate my subtitles?<span>+</span></summary>
       <p>No — it pairs two subtitle files you already have, in two languages. If you need subtitles translated live while a video plays, that is a different job (see the note above).</p></details>
-    <details><summary>My two files drift apart over time. Will the match still work?<span>+</span></summary>
-      <p>Matching by overlap tolerates small drift, but if one file runs seconds off the other, most cues will stop overlapping and the match rate will drop. Fix the timing first — the subtitle converter on this site shifts a whole file by a fixed amount — then merge.</p></details>
-    <details><summary>Which line comes first in the merged file?<span>+</span></summary>
-      <p>The primary line, then the secondary line, on the primary cue's timing. Use Swap languages if you want the other order.</p></details>
+    <details><summary>My two files are slightly out of sync. Can I fix it here?<span>+</span></summary>
+      <p>Yes — use the Secondary timing shift control (or the ±0.5s / ±1s quick buttons) right above the preview to align the secondary file before matching. The match count updates live as you shift.</p></details>
+    <details><summary>Which format looks best for bilingual subtitles?<span>+</span></summary>
+      <p>ASS is recommended: it writes separate Primary (larger, white) and Secondary (smaller, soft yellow) styles, and lets you choose between bottom-stacked or top-and-bottom layout. Pick SRT or WebVTT if your player only supports plain text subtitles.</p></details>
     <details><summary>Is my subtitle file uploaded anywhere?<span>+</span></summary>
       <p>No. Everything runs in your browser with JavaScript and never leaves your device.</p></details>
   </div>
@@ -159,41 +183,38 @@ const description = 'Merge two subtitle files — for example Chinese and Englis
 .tc-privacy{color:var(--muted);font-size:13.5px;margin:16px 0 0}
 .tc-two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:640px){.tc-two-col{grid-template-columns:1fr}}
+.tc-presets .chip{margin-right:6px;margin-bottom:6px;padding:8px 12px;font-size:13px}
+.tc-check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14.5px;font-weight:600;cursor:pointer}
+.tc-check input{width:18px;height:18px;accent-color:var(--brand)}
 </style>
 
 <script>
-import { parseSubtitles, serialize } from '../lib/subtitles.ts';
+import { decodeSubtitleFile, parseSubtitles } from '../lib/subtitles.ts';
+import { mergeBilingualCues, serializeBilingual } from '../lib/bilingual.ts';
 
 const $ = (id) => document.getElementById(id);
-const preview = $('preview'), outFmt = $('outputFormat'), warnBox = $('warningBox');
+const preview = $('preview'), outFmt = $('outputFormat'), assLayout = $('assLayout');
+const assLayoutField = $('assLayoutField'), secondaryShift = $('secondaryShift');
+const keepUnmatched = $('keepUnmatched'), warnBox = $('warningBox');
 const statusLine = $('statusLine'), cueCount = $('cueCount');
-const downloadBtn = $('downloadBtn');
+const downloadBtn = $('downloadBtn'), copyBtn = $('copyBtn');
 
 let aCues = [], bCues = [];
 let aWarnings = [], bWarnings = [];
 let aBase = 'primary', bBase = 'secondary';
 let mergedText = '';
 
-/** Pair each primary cue with the unused secondary cue it overlaps most. */
-function matchCues() {
-  const used = new Set();
-  const out = aCues.map((p) => {
-    let best = -1, bestOverlap = 0;
-    bCues.forEach((s, i) => {
-      if (used.has(i)) return;
-      const overlap = Math.min(p.end, s.end) - Math.max(p.start, s.start);
-      if (overlap > bestOverlap) { bestOverlap = overlap; best = i; }
-    });
-    if (best >= 0) {
-      used.add(best);
-      return { start: p.start, end: p.end, text: p.text + '\n' + bCues[best].text };
-    }
-    return { start: p.start, end: p.end, text: p.text };
-  });
-  return { out, matched: used.size, dropped: bCues.length - used.size };
+function currentSecondaryShiftMs() {
+  return Math.round((parseFloat(secondaryShift.value) || 0) * 1000);
+}
+
+function setSecondaryShiftMs(ms) {
+  secondaryShift.value = String(Math.round(ms) / 1000);
+  render();
 }
 
 function render() {
+  assLayoutField.hidden = outFmt.value !== 'ass';
   const allWarnings = [
     ...aWarnings.map((w) => `Primary: ${w}`),
     ...bWarnings.map((w) => `Secondary: ${w}`),
@@ -205,18 +226,27 @@ function render() {
     mergedText = '';
     cueCount.textContent = '';
     downloadBtn.disabled = true;
+    copyBtn.disabled = true;
     statusLine.textContent = !aCues.length && !bCues.length
       ? 'Add both files to merge them.'
       : !aCues.length ? 'Add the primary file.' : 'Add the secondary file.';
     return;
   }
-  const { out, matched, dropped } = matchCues();
-  const ser = serialize(out, outFmt.value);
-  mergedText = ser.text;
-  preview.value = serialize(out.slice(0, 10), outFmt.value).text;
-  cueCount.textContent = `${out.length} merged cues → ${outFmt.value.toUpperCase()}`;
-  statusLine.textContent = `${aCues.length} primary cues · ${matched} matched · ${dropped} secondary cue${dropped === 1 ? '' : 's'} dropped (no overlap)`;
+  const keep = keepUnmatched.checked;
+  const { entries, matchedPrimary, matchedSecondary, unmatchedSecondary } = mergeBilingualCues(
+    aCues,
+    bCues,
+    { secondaryShiftMs: currentSecondaryShiftMs(), keepUnmatchedSecondary: keep },
+  );
+  const fmt = outFmt.value;
+  const layout = assLayout.value;
+  mergedText = serializeBilingual(entries, fmt, layout);
+  preview.value = serializeBilingual(entries.slice(0, 10), fmt, layout);
+  cueCount.textContent = `${entries.length} merged cues → ${fmt.toUpperCase()}`;
+  const unmatchedLabel = keep ? 'kept standalone' : 'dropped';
+  statusLine.textContent = `${aCues.length} primary (${matchedPrimary} paired) · ${matchedSecondary}/${bCues.length} secondary matched · ${unmatchedSecondary} ${unmatchedLabel}`;
   downloadBtn.disabled = false;
+  copyBtn.disabled = false;
 }
 
 function loadSide(which, text, name) {
@@ -242,7 +272,11 @@ function wireSide(prefix) {
   const readFile = (file) => {
     if (!file) return;
     $(`${prefix}FileName`).textContent = file.name;
-    file.text().then((t) => { paste.value = t; loadSide(prefix, t, file.name); });
+    decodeSubtitleFile(file).then(({ text }) => {
+      paste.value = text;
+      loadSide(prefix, text, file.name);
+      fileInput.value = '';
+    });
   };
   drop.addEventListener('click', () => fileInput.click());
   drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
@@ -256,13 +290,13 @@ wireSide('a');
 wireSide('b');
 
 $('aClearBtn').addEventListener('click', () => {
-  $('aPasteInput').value = ''; $('aFileName').textContent = '';
+  $('aPasteInput').value = ''; $('aFileName').textContent = ''; $('aFileInput').value = '';
   aCues = []; aWarnings = [];
   $('aStatusLine').textContent = 'No file yet.';
   render();
 });
 $('bClearBtn').addEventListener('click', () => {
-  $('bPasteInput').value = ''; $('bFileName').textContent = '';
+  $('bPasteInput').value = ''; $('bFileName').textContent = ''; $('bFileInput').value = '';
   bCues = []; bWarnings = [];
   $('bStatusLine').textContent = 'No file yet.';
   render();
@@ -332,6 +366,23 @@ $('sampleBtn').addEventListener('click', () => {
 });
 
 outFmt.addEventListener('change', render);
+assLayout.addEventListener('change', render);
+secondaryShift.addEventListener('input', render);
+keepUnmatched.addEventListener('change', render);
+document.querySelectorAll('[data-shift]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const delta = parseInt(b.dataset.shift || '0', 10);
+    setSecondaryShiftMs(delta === 0 ? 0 : currentSecondaryShiftMs() + delta);
+  }));
+
+copyBtn.addEventListener('click', () => {
+  if (!mergedText) return;
+  navigator.clipboard.writeText(mergedText).then(() => {
+    const prev = copyBtn.textContent;
+    copyBtn.textContent = 'Copied!';
+    setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+  });
+});
 
 const MIME = { srt: 'text/plain;charset=utf-8', vtt: 'text/vtt;charset=utf-8', ass: 'text/plain;charset=utf-8' };
 downloadBtn.addEventListener('click', () => {

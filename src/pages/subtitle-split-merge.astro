@@ -205,7 +205,7 @@ const description = 'Split a subtitle file at a timestamp or into parts of N cue
 </style>
 
 <script>
-import { parseSubtitles, serialize, parseTimestamp } from '../lib/subtitles.ts';
+import { decodeSubtitleFile, mergeAssHeaders, parseSubtitles, serialize, parseTimestamp } from '../lib/subtitles.ts';
 
 const $ = (id) => document.getElementById(id);
 const MIME = { srt: 'text/plain;charset=utf-8', vtt: 'text/vtt;charset=utf-8', ass: 'text/plain;charset=utf-8' };
@@ -249,24 +249,27 @@ $('modeMerge').addEventListener('click', () => setMode('merge'));
 /* ---------- SPLIT ---------- */
 let splitCues = [];
 let splitWarnings = [];
+let splitAssHeader;
 let splitBase = 'subtitles';
 let splitParts = [];
 let splitPreviewPart = 0;
+let splitNotice = '';
 
 function computeSplit() {
   splitParts = [];
+  splitNotice = '';
   if (!splitCues.length) return;
   const how = document.querySelector('input[name="splitHow"]:checked').value;
   if (how === 'time') {
     const t = looseTimestamp($('splitAt').value);
     if (t === null) {
-      $('splitPartInfo').textContent = 'That split time does not look like a timestamp — try 00:30:00,000.';
+      splitNotice = 'That split time does not look like a timestamp — try 00:30:00,000.';
       return;
     }
     const before = splitCues.filter((c) => c.start < t);
     const after = splitCues.filter((c) => c.start >= t);
     if (!before.length || !after.length) {
-      $('splitPartInfo').textContent = 'Everything falls on one side of that time — pick a timestamp inside the file.';
+      splitNotice = 'Everything falls on one side of that time — pick a timestamp inside the file.';
     }
     if (before.length) splitParts.push({ label: 'Part 1', cues: before });
     if (after.length) splitParts.push({ label: 'Part 2', cues: after });
@@ -280,7 +283,9 @@ function computeSplit() {
 
 function renderSplit() {
   computeSplit();
-  if (splitCues.length && splitParts.length) {
+  if (splitNotice) {
+    $('splitPartInfo').textContent = splitNotice;
+  } else if (splitCues.length && splitParts.length) {
     $('splitPartInfo').textContent = `${splitCues.length} cues → ${splitParts.length} part${splitParts.length > 1 ? 's' : ''} (${splitParts.map((p) => p.cues.length).join(' + ')})`;
   } else if (!splitCues.length) {
     $('splitPartInfo').textContent = '';
@@ -297,7 +302,7 @@ function renderSplit() {
   sel.value = String(splitPreviewPart);
   sel.disabled = splitParts.length === 0;
   const part = splitParts[splitPreviewPart];
-  $('splitPreview').value = part ? serialize(part.cues.slice(0, 10), $('splitFmt').value).text : '';
+  $('splitPreview').value = part ? serialize(part.cues.slice(0, 10), $('splitFmt').value, 0, splitAssHeader).text : '';
   const box = $('partDownloads');
   box.innerHTML = '';
   splitParts.forEach((p, i) => {
@@ -307,7 +312,7 @@ function renderSplit() {
     b.textContent = `Download ${p.label.toLowerCase()} (${p.cues.length} cues)`;
     b.addEventListener('click', () => {
       const fmt = $('splitFmt').value;
-      downloadText(serialize(p.cues, fmt).text, `${splitBase}-part${i + 1}.${fmt}`, fmt);
+      downloadText(serialize(p.cues, fmt, 0, splitAssHeader).text, `${splitBase}-part${i + 1}.${fmt}`, fmt);
     });
     box.appendChild(b);
   });
@@ -318,6 +323,7 @@ function loadSplitSource(text, name) {
   const r = parseSubtitles(text, name || '');
   splitCues = r.cues;
   splitWarnings = r.warnings;
+  splitAssHeader = r.assHeader;
   if (name) splitBase = name.replace(/\.[^.]+$/, '') || 'subtitles';
   $('splitStatusLine').textContent = r.format
     ? `Detected format: ${r.format.toUpperCase()} · ${r.cues.length} cues`
@@ -329,7 +335,11 @@ function loadSplitSource(text, name) {
 function readSplitFile(file) {
   if (!file) return;
   $('splitFileName').textContent = file.name;
-  file.text().then((t) => { $('splitPasteInput').value = t; loadSplitSource(t, file.name); });
+  decodeSubtitleFile(file).then(({ text }) => {
+    $('splitPasteInput').value = text;
+    loadSplitSource(text, file.name);
+    $('splitFileInput').value = '';
+  });
 }
 
 const splitDrop = $('splitDropZone');
@@ -412,8 +422,8 @@ $('splitSampleBtn').addEventListener('click', () => {
   loadSplitSource(SPLIT_SAMPLE, 'sample.srt');
 });
 $('splitClearBtn').addEventListener('click', () => {
-  $('splitPasteInput').value = ''; $('splitFileName').textContent = '';
-  splitCues = []; splitWarnings = []; splitParts = [];
+  $('splitPasteInput').value = ''; $('splitFileName').textContent = ''; $('splitFileInput').value = '';
+  splitCues = []; splitWarnings = []; splitParts = []; splitAssHeader = undefined;
   $('splitStatusLine').textContent = 'No file yet.';
   renderSplit();
 });
@@ -443,7 +453,8 @@ function renderMerge() {
     .flatMap((f, fi) => f.cues.map((c, ci) => ({ cue: c, fi, ci })))
     .sort((a, b) => a.cue.start - b.cue.start || a.fi - b.fi || a.ci - b.ci)
     .map((x) => x.cue);
-  $('mergePreview').value = merged.length ? serialize(merged.slice(0, 10), $('mergeFmt').value).text : '';
+  const mergedAssHeader = mergeAssHeaders(mergeFiles.map((f) => f.assHeader));
+  $('mergePreview').value = merged.length ? serialize(merged.slice(0, 10), $('mergeFmt').value, 0, mergedAssHeader).text : '';
   $('mergeDownloadBtn').disabled = mergeFiles.length < 2 || total === 0;
   $('mergeCueCount').textContent = mergeFiles.length
     ? `${mergeFiles.length} file${mergeFiles.length > 1 ? 's' : ''} · ${total} cues merged`
@@ -470,6 +481,7 @@ function addMergeSource(text, name) {
     base: (name || 'merged').replace(/\.[^.]+$/, '') || 'merged',
     cues: r.cues,
     warnings: r.warnings,
+    assHeader: r.assHeader,
   });
   renderMerge();
 }
@@ -477,8 +489,9 @@ function addMergeSource(text, name) {
 function readMergeFiles(files) {
   [...(files || [])].slice(0, 20 - mergeFiles.length).forEach((file) => {
     $('mergeFileName').textContent = file.name;
-    file.text().then((t) => addMergeSource(t, file.name));
+    decodeSubtitleFile(file).then(({ text }) => addMergeSource(text, file.name));
   });
+  $('mergeFileInput').value = '';
 }
 
 const mergeDrop = $('mergeDropZone');
@@ -502,7 +515,8 @@ $('mergeDownloadBtn').addEventListener('click', () => {
     .map((x) => x.cue);
   const fmt = $('mergeFmt').value;
   const base = mergeFiles[0] ? mergeFiles[0].base : 'merged';
-  downloadText(serialize(merged, fmt).text, `${base}-merged.${fmt}`, fmt);
+  const mergedAssHeader = mergeAssHeaders(mergeFiles.map((f) => f.assHeader));
+  downloadText(serialize(merged, fmt, 0, mergedAssHeader).text, `${base}-merged.${fmt}`, fmt);
 });
 
 const MERGE_SAMPLE_A = `1
@@ -539,7 +553,7 @@ $('mergeSampleBtn').addEventListener('click', () => {
   addMergeSource(MERGE_SAMPLE_B, 'sample-b.srt');
 });
 $('mergeClearBtn').addEventListener('click', () => {
-  $('mergePasteInput').value = ''; $('mergeFileName').textContent = '';
+  $('mergePasteInput').value = ''; $('mergeFileName').textContent = ''; $('mergeFileInput').value = '';
   mergeFiles = [];
   renderMerge();
 });

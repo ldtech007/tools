@@ -41,6 +41,43 @@ export interface ParseResult {
   format: SubFormat | null;
   cues: Cue[];
   warnings: string[];
+  /** Preserved [Script Info] + [V4+ Styles] sections when parsing ASS/SSA. */
+  assHeader?: string;
+}
+
+export interface DecodedFile {
+  text: string;
+  encoding: string;
+}
+
+/**
+ * Decode a subtitle File/ArrayBuffer into text, handling UTF-8 (with/without BOM),
+ * UTF-16LE/BE BOM, and common legacy encodings (GB18030/GBK, Shift_JIS, Windows-1252).
+ */
+export function decodeSubtitleBuffer(buffer: ArrayBuffer): DecodedFile {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return { text: new TextDecoder('utf-8').decode(bytes.subarray(3)), encoding: 'utf-8' };
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return { text: new TextDecoder('utf-16le').decode(bytes.subarray(2)), encoding: 'utf-16le' };
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return { text: new TextDecoder('utf-16be').decode(bytes.subarray(2)), encoding: 'utf-16be' };
+  }
+  for (const enc of ['utf-8', 'gb18030', 'shift_jis', 'windows-1252']) {
+    try {
+      const text = new TextDecoder(enc, { fatal: true }).decode(bytes);
+      return { text, encoding: enc };
+    } catch {
+      // try next encoding
+    }
+  }
+  return { text: new TextDecoder('utf-8').decode(bytes), encoding: 'utf-8' };
+}
+
+export async function decodeSubtitleFile(file: File): Promise<DecodedFile> {
+  return decodeSubtitleBuffer(await file.arrayBuffer());
 }
 
 const pad = (n: number, w = 2) => String(n).padStart(w, '0');
@@ -57,8 +94,9 @@ export function parseTimestamp(raw: string): number | null {
   // Minutes and seconds must be real clock values — otherwise a line like
   // "99:99:99,999" would silently become a cue hours into the future.
   if (mins >= 60 || secs >= 60) return null;
-  // 2-digit fraction = centiseconds (ASS), 3-digit = milliseconds.
-  const frac = m[4].length === 2 ? parseInt(m[4], 10) * 10 : parseInt(m[4], 10);
+  // Scale 1-digit (.5 -> 500ms), 2-digit (.50 -> 500ms), 3-digit (.500 -> 500ms).
+  const fracRaw = parseInt(m[4], 10);
+  const frac = m[4].length === 1 ? fracRaw * 100 : m[4].length === 2 ? fracRaw * 10 : fracRaw;
   return ((hours * 60 + mins) * 60 + secs) * 1000 + frac;
 }
 
@@ -79,8 +117,8 @@ export function detectFormat(text: string, filename = ''): SubFormat | null {
   const head = text.slice(0, 4000);
   if (/^\s*WEBVTT/m.test(head)) return 'vtt';
   if (/\[Script Info\]/i.test(head) || /^\s*Dialogue:/m.test(head)) return 'ass';
-  if (/\d{2}:\d{2}:\d{2},\d{3}\s*-->/.test(head)) return 'srt';
-  if (/\d{2}:\d{2}:\d{2}\.\d{3}\s*-->/.test(head)) return 'vtt';
+  if (/\d{1,2}:\d{2}:\d{2},\d{1,3}\s*-->/.test(head)) return 'srt';
+  if (/(?:\d{1,2}:)?\d{2}:\d{2}\.\d{1,3}\s*-->/.test(head)) return 'vtt';
   const ext = filename.toLowerCase().split('.').pop() || '';
   if (ext === 'srt' || ext === 'vtt' || ext === 'ass' || ext === 'ssa') {
     return ext === 'ssa' ? 'ass' : (ext as SubFormat);
@@ -88,19 +126,27 @@ export function detectFormat(text: string, filename = ''): SubFormat | null {
   return null;
 }
 
-/** Strip ASS override tags {\...}, turn \N into a newline, \h into a space. */
+/** Strip ASS override tags {\...}, turn \N and \n into newlines, \h into a space. */
 export function assTextToPlain(text: string): string {
   return text
     .replace(/\{[^}]*\}/g, '')
-    .replace(/\\N/g, '\n')
+    .replace(/\\[Nn]/g, '\n')
     .replace(/\\h/g, ' ')
     .trim();
 }
 
-/** Plain text back to ASS Dialogue text: newlines become \N. */
+/** Plain/SRT/VTT text to ASS Dialogue text: convert basic HTML tags, newlines become \N. */
 export function plainToAssText(text: string): string {
   // Commas are safe: Text is the last field of a Dialogue line.
-  return text.replace(/\r?\n/g, '\\N');
+  return text
+    .replace(/<i>/gi, '{\\i1}')
+    .replace(/<\/i>/gi, '{\\i0}')
+    .replace(/<b>/gi, '{\\b1}')
+    .replace(/<\/b>/gi, '{\\b0}')
+    .replace(/<u>/gi, '{\\u1}')
+    .replace(/<\/u>/gi, '{\\u0}')
+    .replace(/<\/?[^>]+>/g, '')
+    .replace(/\r?\n/g, '\\N');
 }
 
 /** Shared SRT/VTT block parser. Blocks are split on blank lines. */
@@ -181,6 +227,46 @@ function parseAss(text: string, warnings: string[], locale: SubLocale): Cue[] {
   return cues;
 }
 
+/** Extract everything before [Events] from an ASS/SSA file so styles and Script Info are preserved. */
+function extractAssHeader(text: string): string | undefined {
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const idx = normalized.search(/^\[Events\]/im);
+  if (idx <= 0) return undefined;
+  const header = normalized.slice(0, idx).trim();
+  if (!/\[V4\+? Styles\]/i.test(header)) return undefined;
+  return `${header}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
+}
+
+/** Combine multiple ASS headers by keeping the first [Script Info] and deduplicating Style lines by name. */
+export function mergeAssHeaders(headers: (string | undefined)[]): string | undefined {
+  const valid = headers.filter((h): h is string => Boolean(h));
+  if (!valid.length) return undefined;
+  if (valid.length === 1) return valid[0];
+
+  const base = valid[0];
+  const seenStyles = new Set<string>();
+  const extraStyles: string[] = [];
+
+  for (const line of base.split('\n')) {
+    const m = line.match(/^Style:\s*([^,]+)/i);
+    if (m) seenStyles.add(m[1].trim().toLowerCase());
+  }
+  for (const h of valid.slice(1)) {
+    for (const line of h.split('\n')) {
+      const m = line.match(/^Style:\s*([^,]+)/i);
+      if (m) {
+        const key = m[1].trim().toLowerCase();
+        if (!seenStyles.has(key)) {
+          seenStyles.add(key);
+          extraStyles.push(line.trim());
+        }
+      }
+    }
+  }
+  if (!extraStyles.length) return base;
+  return base.replace(/\n\n\[Events\]/i, `\n${extraStyles.join('\n')}\n\n[Events]`);
+}
+
 export function parseSubtitles(text: string, filename = '', locale: SubLocale = 'en'): ParseResult {
   const msg = WARN_MESSAGES[locale];
   const warnings: string[] = [];
@@ -191,7 +277,8 @@ export function parseSubtitles(text: string, filename = '', locale: SubLocale = 
   const cues = format === 'ass' ? parseAss(text, warnings, locale) : parseTimedBlocks(text, format, warnings, locale);
   if (!cues.length && !warnings.length) warnings.push(msg.noCues);
   cues.sort((a, b) => a.start - b.start);
-  return { format, cues, warnings };
+  const assHeader = format === 'ass' ? extractAssHeader(text) : undefined;
+  return { format, cues, warnings, assHeader };
 }
 
 const ASS_HEADER = `[Script Info]
@@ -208,7 +295,12 @@ Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
 
 /** Serialise cues to the target format, applying the time shift (ms). */
-export function serialize(cues: Cue[], format: SubFormat, shiftMs = 0): { text: string; clamped: number } {
+export function serialize(
+  cues: Cue[],
+  format: SubFormat,
+  shiftMs = 0,
+  assHeader?: string,
+): { text: string; clamped: number } {
   let clamped = 0;
   const shifted = cues.map((c) => {
     const start = c.start + shiftMs;
@@ -228,5 +320,5 @@ export function serialize(cues: Cue[], format: SubFormat, shiftMs = 0): { text: 
   }
   const body = shifted.map((c) =>
     `Dialogue: 0,${formatTimestamp(c.start, 'ass')},${formatTimestamp(c.end, 'ass')},${c.style || 'Default'},${c.name || ''},0,0,0,,${plainToAssText(c.text)}`).join('\n');
-  return { text: `${ASS_HEADER}\n${body}\n`, clamped };
+  return { text: `${assHeader || ASS_HEADER}\n${body}\n`, clamped };
 }
