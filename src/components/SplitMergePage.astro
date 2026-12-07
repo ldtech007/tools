@@ -37,6 +37,7 @@ const runtimeConfig = JSON.stringify(
         mergeUnreadable: '无法识别该文件，未添加到列表。',
         mergePasteFirst: '请先粘贴字幕文本。',
         mergeItem: '{name} — {count} 条字幕',
+        copied: '已复制！',
         removeBtn: '移除',
         headsUp: '提示：\n• ',
       }
@@ -59,6 +60,7 @@ const runtimeConfig = JSON.stringify(
         mergeUnreadable: 'Could not read that as a subtitle file — nothing added.',
         mergePasteFirst: 'Paste some subtitle text first.',
         mergeItem: '{name} — {count} cues',
+        copied: 'Copied!',
         removeBtn: 'Remove',
         headsUp: 'Heads up:\n• ',
       },
@@ -188,6 +190,7 @@ const runtimeConfig = JSON.stringify(
         placeholder={isZh ? '合并后的字幕内容会显示在这里。' : 'The merged subtitles will appear here.'}></textarea>
       <div class="tc-row">
         <button class="btn btn-grad" type="button" id="mergeDownloadBtn" disabled>{isZh ? '下载合并后的文件' : 'Download merged file'}</button>
+        <button class="btn btn-ghost" type="button" id="mergeCopyBtn" disabled>{isZh ? '复制结果' : 'Copy result'}</button>
         <span class="tc-status" id="mergeCueCount"></span>
       </div>
     </div>
@@ -287,7 +290,7 @@ const runtimeConfig = JSON.stringify(
 .tc-select{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;font-family:inherit;background:var(--bg);color:var(--ink)}
 .tc-parts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .tc-file-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.tc-file-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:14.5px}
+.tc-file-list :global(li){display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:14.5px}
 .tc-check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14.5px;font-weight:600;cursor:pointer}
 .tc-check input{width:18px;height:18px;accent-color:var(--brand)}
 </style>
@@ -563,6 +566,7 @@ $('splitClearBtn').addEventListener('click', () => {
 /* ---------- MERGE ---------- */
 let mergeFiles = [];
 let mergePasteCount = 0;
+let mergedFullText = '';
 
 function renderMerge() {
   const ul = $('mergeList');
@@ -586,8 +590,11 @@ function renderMerge() {
     .sort((a, b) => a.cue.start - b.cue.start || a.fi - b.fi || a.ci - b.ci)
     .map((x) => x.cue);
   const mergedAssHeader = mergeAssHeaders(mergeFiles.map((f) => f.assHeader));
+  mergedFullText = merged.length ? serialize(merged, $('mergeFmt').value, 0, mergedAssHeader).text : '';
   $('mergePreview').value = merged.length ? serialize(merged.slice(0, 10), $('mergeFmt').value, 0, mergedAssHeader).text : '';
-  $('mergeDownloadBtn').disabled = mergeFiles.length < 2 || total === 0;
+  const disabled = mergeFiles.length < 2 || total === 0;
+  $('mergeDownloadBtn').disabled = disabled;
+  $('mergeCopyBtn').disabled = disabled;
   $('mergeCueCount').textContent = mergeFiles.length
     ? fmtMsg(i18n.mergeCount, { files: mergeFiles.length, total })
     : '';
@@ -641,14 +648,18 @@ $('mergeAddBtn').addEventListener('click', () => {
 });
 $('mergeFmt').addEventListener('change', renderMerge);
 $('mergeDownloadBtn').addEventListener('click', () => {
-  const merged = mergeFiles
-    .flatMap((f, fi) => f.cues.map((c, ci) => ({ cue: c, fi, ci })))
-    .sort((a, b) => a.cue.start - b.cue.start || a.fi - b.fi || a.ci - b.ci)
-    .map((x) => x.cue);
   const fmt = $('mergeFmt').value;
   const base = mergeFiles[0] ? mergeFiles[0].base : 'merged';
-  const mergedAssHeader = mergeAssHeaders(mergeFiles.map((f) => f.assHeader));
-  downloadText(serialize(merged, fmt, 0, mergedAssHeader).text, `${base}-merged.${fmt}`, fmt);
+  downloadText(mergedFullText, `${base}-merged.${fmt}`, fmt);
+});
+$('mergeCopyBtn').addEventListener('click', () => {
+  if (!mergedFullText) return;
+  navigator.clipboard.writeText(mergedFullText).then(() => {
+    const btn = $('mergeCopyBtn');
+    const prev = btn.textContent;
+    btn.textContent = i18n.copied;
+    setTimeout(() => { btn.textContent = prev; }, 1500);
+  });
 });
 
 const MERGE_SAMPLE_A = `1

@@ -10,6 +10,8 @@ const { locale } = Astro.props;
 const t = COPY[locale].converter;
 const runtimeConfig = JSON.stringify({
   locale,
+  pasteLabel: t.pasteLabel,
+  previewLabel: t.previewLabel,
   downloadBtn: t.downloadBtn,
   copiedBtn: t.copiedBtn,
   ...t.runtime,
@@ -31,11 +33,12 @@ const runtimeConfig = JSON.stringify({
     </div>
     <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.txt" multiple hidden />
     <ul class="tc-file-list" id="batchList" hidden></ul>
-    <label class="tc-label" for="pasteInput">{t.pasteLabel}</label>
+    <label class="tc-label" id="pasteLabel" for="pasteInput">{t.pasteLabel}</label>
     <textarea id="pasteInput" class="tc-area" rows="6" spellcheck="false"
       placeholder={t.pastePlaceholder}></textarea>
     <div class="tc-row">
       <button class="btn btn-ghost" type="button" id="sampleBtn">{t.sampleBtn}</button>
+      <button class="btn btn-ghost" type="button" id="revertSingleBtn" hidden>{t.runtime.revertBtn}</button>
       <button class="btn btn-ghost" type="button" id="clearBtn">{t.clearBtn}</button>
       <span class="tc-status" id="statusLine">{t.statusInitial}</span>
     </div>
@@ -87,7 +90,7 @@ const runtimeConfig = JSON.stringify({
     <p class="tc-hint">{t.shiftHint}</p>
 
     <div class="tc-warnings" id="warningBox" hidden></div>
-    <label class="tc-label" for="preview">{t.previewLabel}</label>
+    <label class="tc-label" id="previewLabel" for="preview">{t.previewLabel}</label>
     <textarea id="preview" class="tc-area tc-preview" rows="12" readonly spellcheck="false"
       placeholder={t.previewPlaceholder}></textarea>
     <div class="tc-row">
@@ -176,7 +179,22 @@ const runtimeConfig = JSON.stringify({
 .tc-check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14.5px;font-weight:600;cursor:pointer}
 .tc-check input{width:18px;height:18px;accent-color:var(--brand)}
 .tc-file-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.tc-file-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:14px}
+.tc-file-list :global(li){
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);
+  font-size:14px;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.tc-file-list :global(li:hover){border-color:var(--brand)}
+.tc-file-list :global(li.is-active){border-color:var(--brand);background:var(--brand-soft)}
+.tc-file-list :global(.tc-item-main){display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.tc-file-list :global(.tc-item-name){font-weight:700;word-break:break-all}
+.tc-file-list :global(.tc-item-meta){color:var(--muted);font-size:13px}
+.tc-file-list :global(.tc-badge){
+  background:var(--brand);color:#fff;font-size:11.5px;font-weight:700;
+  padding:2px 8px;border-radius:999px;line-height:1.4;
+}
+.tc-file-list :global(.tc-item-actions){display:flex;align-items:center;gap:6px}
+.tc-file-list :global(.tc-item-actions .chip){padding:4px 10px;font-size:12.5px}
 </style>
 
 <script>
@@ -194,12 +212,19 @@ import { createZip } from '../lib/zip.ts';
 
 interface RuntimeI18n {
   locale: SubLocale;
+  pasteLabel: string;
+  previewLabel: string;
   downloadBtn: string;
   copiedBtn: string;
   noFile: string;
   detectedFormat: string;
   batchSummary: string;
   batchFilesCount: string;
+  batchItemCues: string;
+  batchEditingLabel: string;
+  batchPreviewLabel: string;
+  editedBadge: string;
+  revertBtn: string;
   batchSkippedFile: string;
   downloadZipBtn: string;
   removeBtn: string;
@@ -218,12 +243,19 @@ const i18n: RuntimeI18n = i18nEl?.textContent
   ? JSON.parse(i18nEl.textContent)
   : {
       locale: 'en',
+      pasteLabel: '…or paste subtitle text',
+      previewLabel: 'Preview',
       downloadBtn: 'Download converted file',
       copiedBtn: 'Copied!',
       noFile: 'No file yet.',
       detectedFormat: 'Detected format: {format} · {count} cues',
       batchSummary: 'Batch mode: {files} files · {count} total cues',
       batchFilesCount: '{files} files selected',
+      batchItemCues: '{count} cues',
+      batchEditingLabel: 'Editing: {name} (auto-saved)',
+      batchPreviewLabel: 'Preview: {name}',
+      editedBadge: 'Edited',
+      revertBtn: 'Revert',
       batchSkippedFile: '{name}: could not be read as a subtitle file (skipped).',
       downloadZipBtn: 'Download all {files} files (.zip)',
       removeBtn: 'Remove',
@@ -244,6 +276,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const dropZone = $('dropZone');
 const fileInput = $<HTMLInputElement>('fileInput');
 const batchList = $<HTMLUListElement>('batchList');
+const pasteLabel = $('pasteLabel');
+const previewLabel = $('previewLabel');
 const pasteInput = $<HTMLTextAreaElement>('pasteInput');
 const preview = $<HTMLTextAreaElement>('preview');
 const outFmt = $<HTMLSelectElement>('outputFormat');
@@ -257,11 +291,15 @@ const cueCount = $('cueCount');
 const fileNameEl = $('fileName');
 const downloadBtn = $<HTMLButtonElement>('downloadBtn');
 const copyBtn = $<HTMLButtonElement>('copyBtn');
+const revertSingleBtn = $<HTMLButtonElement>('revertSingleBtn');
 
 interface BatchItem {
   name: string;
   base: string;
   format: SubFormat;
+  rawText: string;
+  originalText: string;
+  edited: boolean;
   cues: Cue[];
   warnings: string[];
   assHeader?: string;
@@ -269,12 +307,15 @@ interface BatchItem {
 
 let cues: Cue[] = [];
 let sourceFormat: SubFormat | null = null;
+let singleOriginalText: string | null = null;
+let singleOriginalName = '';
 let parseWarnings: string[] = [];
 let batchSkippedWarnings: string[] = [];
 let sourceAssHeader: string | undefined;
 let baseName = i18n.defaultBaseName;
 let currentText = '';
 let batchItems: BatchItem[] = [];
+let activeBatchIdx = 0;
 
 function currentShift() { return parseInt(shiftMs.value, 10) || 0; }
 
@@ -299,18 +340,70 @@ function processCues(rawCues: Cue[]): { cues: Cue[]; sdhRemoved: number } {
   return { cues: processed, sdhRemoved };
 }
 
+function selectBatchItem(idx: number) {
+  if (idx < 0 || idx >= batchItems.length) return;
+  activeBatchIdx = idx;
+  pasteInput.value = batchItems[idx].rawText;
+  render();
+}
+
 function renderBatchList() {
   batchList.innerHTML = '';
   batchList.hidden = batchItems.length === 0;
+  if (activeBatchIdx >= batchItems.length) activeBatchIdx = Math.max(0, batchItems.length - 1);
+
   batchItems.forEach((item, idx) => {
     const li = document.createElement('li');
-    const span = document.createElement('span');
-    span.textContent = `${item.name} · ${item.cues.length}`;
+    if (idx === activeBatchIdx) li.classList.add('is-active');
+    li.setAttribute('role', 'button');
+    li.setAttribute('tabindex', '0');
+
+    const main = document.createElement('div');
+    main.className = 'tc-item-main';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'tc-item-name';
+    nameEl.textContent = item.name;
+    const metaEl = document.createElement('span');
+    metaEl.className = 'tc-item-meta';
+    metaEl.textContent = `· ${fmtMsg(i18n.batchItemCues, { count: item.cues.length })}`;
+    main.appendChild(nameEl);
+    main.appendChild(metaEl);
+
+    if (item.edited) {
+      const badge = document.createElement('span');
+      badge.className = 'tc-badge';
+      badge.textContent = i18n.editedBadge;
+      main.appendChild(badge);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'tc-item-actions';
+
+    if (item.edited) {
+      const rev = document.createElement('button');
+      rev.type = 'button';
+      rev.className = 'chip';
+      rev.textContent = i18n.revertBtn;
+      rev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const r = parseSubtitles(item.originalText, item.name, i18n.locale);
+        item.rawText = item.originalText;
+        item.edited = false;
+        item.cues = r.cues;
+        item.warnings = r.warnings;
+        item.assHeader = r.assHeader;
+        if (idx === activeBatchIdx) pasteInput.value = item.rawText;
+        render();
+      });
+      actions.appendChild(rev);
+    }
+
     const rm = document.createElement('button');
     rm.type = 'button';
     rm.className = 'chip';
     rm.textContent = i18n.removeBtn;
-    rm.addEventListener('click', () => {
+    rm.addEventListener('click', (e) => {
+      e.stopPropagation();
       batchItems.splice(idx, 1);
       if (batchItems.length === 1) {
         const only = batchItems[0];
@@ -318,21 +411,38 @@ function renderBatchList() {
         batchSkippedWarnings = [];
         cues = only.cues;
         sourceFormat = only.format;
+        singleOriginalText = only.originalText;
+        singleOriginalName = only.name;
         parseWarnings = only.warnings;
         sourceAssHeader = only.assHeader;
         baseName = only.base;
         fileNameEl.textContent = only.name;
+        pasteInput.value = only.rawText;
         statusLine.textContent = fmtMsg(i18n.detectedFormat, {
           format: only.format.toUpperCase(),
           count: only.cues.length,
         });
       } else if (batchItems.length > 1) {
+        if (idx < activeBatchIdx) activeBatchIdx--;
+        if (activeBatchIdx >= batchItems.length) activeBatchIdx = batchItems.length - 1;
+        pasteInput.value = batchItems[activeBatchIdx].rawText;
         fileNameEl.textContent = fmtMsg(i18n.batchFilesCount, { files: batchItems.length });
       }
       render();
     });
-    li.appendChild(span);
-    li.appendChild(rm);
+    actions.appendChild(rm);
+
+    li.addEventListener('click', () => selectBatchItem(idx));
+    li.addEventListener('keydown', (e) => {
+      if (e.target !== li) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectBatchItem(idx);
+      }
+    });
+
+    li.appendChild(main);
+    li.appendChild(actions);
     batchList.appendChild(li);
   });
 }
@@ -343,6 +453,7 @@ function render() {
   const fmt = outFmt.value as SubFormat;
 
   if (batchItems.length > 0) {
+    revertSingleBtn.hidden = true;
     let totalCues = 0;
     let totalClamped = 0;
     let totalSdh = 0;
@@ -355,16 +466,18 @@ function render() {
       totalClamped += out.clamped;
       item.warnings.forEach((w) => allWarnings.push(`${item.name}: ${w}`));
     });
-    const first = batchItems[0];
-    const firstProcessed = processCues(first.cues).cues;
-    const firstOut = serialize(firstProcessed.slice(0, 15), fmt, currentShift(), first.assHeader);
-    preview.value = firstOut.text;
-    currentText = firstOut.text;
+    const active = batchItems[activeBatchIdx] || batchItems[0];
+    pasteLabel.textContent = fmtMsg(i18n.batchEditingLabel, { name: active.name });
+    previewLabel.textContent = fmtMsg(i18n.batchPreviewLabel, { name: active.name });
+    const activeProcessed = processCues(active.cues).cues;
+    const activeOut = serialize(activeProcessed, fmt, currentShift(), active.assHeader);
+    preview.value = activeOut.text;
+    currentText = activeOut.text;
     statusLine.textContent = fmtMsg(i18n.batchSummary, { files: batchItems.length, count: totalCues });
     cueCount.textContent = fmtMsg(i18n.cueCount, { count: totalCues, format: fmt.toUpperCase() });
     downloadBtn.textContent = fmtMsg(i18n.downloadZipBtn, { files: batchItems.length });
     downloadBtn.disabled = totalCues === 0;
-    copyBtn.disabled = true;
+    copyBtn.disabled = activeProcessed.length === 0;
     if (totalSdh) extra.push(fmtMsg(i18n.sdhRemoved, { count: totalSdh }));
     if (totalClamped) extra.push(fmtMsg(i18n.clamped, { count: totalClamped }));
     const all = [...batchSkippedWarnings, ...allWarnings, ...extra];
@@ -373,6 +486,9 @@ function render() {
     return;
   }
 
+  pasteLabel.textContent = i18n.pasteLabel;
+  previewLabel.textContent = i18n.previewLabel;
+  revertSingleBtn.hidden = !(singleOriginalText !== null && pasteInput.value !== singleOriginalText);
   downloadBtn.textContent = i18n.downloadBtn;
   if (!cues.length) {
     preview.value = '';
@@ -396,7 +512,7 @@ function render() {
   warnBox.textContent = all.length ? i18n.headsUp + all.join('\n• ') : '';
 }
 
-function loadSource(text: string, name: string) {
+function loadSource(text: string, name: string, saveAsOriginal = false) {
   batchItems = [];
   batchSkippedWarnings = [];
   const r = parseSubtitles(text, name || '', i18n.locale);
@@ -404,6 +520,10 @@ function loadSource(text: string, name: string) {
   sourceFormat = r.format;
   parseWarnings = r.warnings;
   sourceAssHeader = r.assHeader;
+  if (saveAsOriginal) {
+    singleOriginalText = text;
+    singleOriginalName = name;
+  }
   if (name) baseName = name.replace(/\.[^.]+$/, '') || i18n.defaultBaseName;
   statusLine.textContent = r.format
     ? fmtMsg(i18n.detectedFormat, { format: r.format.toUpperCase(), count: r.cues.length })
@@ -422,22 +542,30 @@ async function readFiles(fileList?: FileList | null) {
     fileNameEl.textContent = file.name;
     const { text } = await decodeSubtitleFile(file);
     pasteInput.value = text;
-    loadSource(text, file.name);
+    loadSource(text, file.name, true);
     fileInput.value = '';
     return;
   }
   // Batch mode
+  const wasBatch = batchItems.length > 0;
   if (cues.length && sourceFormat && batchItems.length === 0) {
+    const raw = pasteInput.value;
+    const orig = singleOriginalText ?? raw;
     batchItems.push({
       name: fileNameEl.textContent || `${baseName}.${sourceFormat}`,
       base: baseName,
       format: sourceFormat,
+      rawText: raw,
+      originalText: orig,
+      edited: raw !== orig,
       cues,
       warnings: parseWarnings,
       assHeader: sourceAssHeader,
     });
     cues = [];
     sourceFormat = null;
+    singleOriginalText = null;
+    singleOriginalName = '';
     parseWarnings = [];
     sourceAssHeader = undefined;
   }
@@ -452,13 +580,16 @@ async function readFiles(fileList?: FileList | null) {
       name: file.name,
       base: file.name.replace(/\.[^.]+$/, '') || i18n.defaultBaseName,
       format: r.format,
+      rawText: text,
+      originalText: text,
+      edited: false,
       cues: r.cues,
       warnings: r.warnings,
       assHeader: r.assHeader,
     });
   }
-  pasteInput.value = '';
   if (batchItems.length === 0) {
+    pasteInput.value = '';
     fileNameEl.textContent = '';
     statusLine.textContent = i18n.unreadable;
   } else if (batchItems.length === 1) {
@@ -466,15 +597,22 @@ async function readFiles(fileList?: FileList | null) {
     batchItems = [];
     cues = only.cues;
     sourceFormat = only.format;
+    singleOriginalText = only.originalText;
+    singleOriginalName = only.name;
     parseWarnings = only.warnings;
     sourceAssHeader = only.assHeader;
     baseName = only.base;
     fileNameEl.textContent = only.name;
+    pasteInput.value = only.rawText;
     statusLine.textContent = fmtMsg(i18n.detectedFormat, {
       format: only.format.toUpperCase(),
       count: only.cues.length,
     });
   } else {
+    if (!wasBatch || activeBatchIdx >= batchItems.length) {
+      activeBatchIdx = 0;
+    }
+    pasteInput.value = batchItems[activeBatchIdx].rawText;
     fileNameEl.textContent = fmtMsg(i18n.batchFilesCount, { files: batchItems.length });
   }
   fileInput.value = '';
@@ -487,7 +625,27 @@ fileInput.addEventListener('change', () => readFiles(fileInput.files));
 ['dragover', 'dragenter'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag'); }));
 ['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag'); }));
 dropZone.addEventListener('drop', (e) => readFiles(e.dataTransfer?.files));
-pasteInput.addEventListener('input', () => { fileNameEl.textContent = ''; loadSource(pasteInput.value, ''); });
+pasteInput.addEventListener('input', () => {
+  if (batchItems.length > 0) {
+    const item = batchItems[activeBatchIdx];
+    if (!item) return;
+    item.rawText = pasteInput.value;
+    item.edited = item.rawText !== item.originalText;
+    const r = parseSubtitles(item.rawText, item.name, i18n.locale);
+    item.cues = r.cues;
+    item.warnings = r.warnings;
+    item.assHeader = r.assHeader;
+    render();
+    return;
+  }
+  loadSource(pasteInput.value, singleOriginalName, false);
+});
+
+revertSingleBtn.addEventListener('click', () => {
+  if (singleOriginalText === null) return;
+  pasteInput.value = singleOriginalText;
+  loadSource(singleOriginalText, singleOriginalName, true);
+});
 
 outFmt.addEventListener('change', render);
 fpsSelect.addEventListener('change', render);
@@ -511,14 +669,15 @@ copyBtn.addEventListener('click', () => {
 
 $('sampleBtn').addEventListener('click', () => {
   pasteInput.value = i18n.sampleText;
-  fileNameEl.textContent = '';
+  fileNameEl.textContent = `${i18n.sampleBaseName}.srt`;
   baseName = i18n.sampleBaseName;
-  loadSource(i18n.sampleText, `${i18n.sampleBaseName}.srt`);
+  loadSource(i18n.sampleText, `${i18n.sampleBaseName}.srt`, true);
 });
 $('clearBtn').addEventListener('click', () => {
   pasteInput.value = ''; fileNameEl.textContent = ''; fileInput.value = '';
-  cues = []; sourceFormat = null; parseWarnings = []; batchSkippedWarnings = [];
-  sourceAssHeader = undefined; batchItems = [];
+  cues = []; sourceFormat = null; singleOriginalText = null; singleOriginalName = '';
+  parseWarnings = []; batchSkippedWarnings = [];
+  sourceAssHeader = undefined; batchItems = []; activeBatchIdx = 0;
   statusLine.textContent = i18n.noFile; render();
 });
 

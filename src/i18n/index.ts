@@ -112,6 +112,11 @@ export interface SiteCopy {
       detectedFormat: string; // placeholders: {format}, {count}
       batchSummary: string; // placeholders: {files}, {count}
       batchFilesCount: string; // placeholder: {files}
+      batchItemCues: string; // placeholder: {count}
+      batchEditingLabel: string; // placeholder: {name}
+      batchPreviewLabel: string; // placeholder: {name}
+      editedBadge: string;
+      revertBtn: string;
       batchSkippedFile: string; // placeholder: {name}
       downloadZipBtn: string; // placeholder: {files}
       removeBtn: string;
@@ -284,6 +289,11 @@ export const COPY: Record<Locale, SiteCopy> = {
         detectedFormat: 'Detected format: {format} · {count} cues',
         batchSummary: 'Batch mode: {files} files · {count} total cues',
         batchFilesCount: '{files} files selected',
+        batchItemCues: '{count} cues',
+        batchEditingLabel: 'Editing: {name} (auto-saved)',
+        batchPreviewLabel: 'Preview: {name}',
+        editedBadge: 'Edited',
+        revertBtn: 'Revert',
         batchSkippedFile: '{name}: could not be read as a subtitle file (skipped).',
         downloadZipBtn: 'Download all {files} files (.zip)',
         removeBtn: 'Remove',
@@ -466,6 +476,11 @@ and converting to VTT or ASS.
         detectedFormat: '已识别为 {format} 格式 · 共 {count} 条字幕',
         batchSummary: '批量模式：共 {files} 个文件 · {count} 条字幕',
         batchFilesCount: '已选择 {files} 个文件',
+        batchItemCues: '{count} 条',
+        batchEditingLabel: '正在编辑：{name}（实时自动保存）',
+        batchPreviewLabel: '转换预览：{name}',
+        editedBadge: '已修改',
+        revertBtn: '还原',
         batchSkippedFile: '{name}：无法识别为字幕文件，已跳过。',
         downloadZipBtn: '批量打包下载全部 {files} 个文件 (.zip)',
         removeBtn: '移除',

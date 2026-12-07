@@ -535,6 +535,7 @@ This line has no partner — kept standalone
 unless you uncheck Keep unmatched.
 `;
 $('sampleBtn').addEventListener('click', () => {
+  secondaryShift.value = '0';
   $('aPasteInput').value = SAMPLE_A;
   $('bPasteInput').value = SAMPLE_B;
   $('aFileName').textContent = ''; $('bFileName').textContent = '';
