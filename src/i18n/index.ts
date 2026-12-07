@@ -142,7 +142,7 @@ export const COPY: Record<Locale, SiteCopy> = {
     subscribe: {
       defaultHeading: 'New tools, first in your inbox',
       defaultPitch:
-        'We add new browser tools regularly. Join the list and we will email you when a new one lands, plus an occasional subtitle tip. No spam, unsubscribe any time.',
+        'We add new browser tools regularly. Join the list and we will email you when a new one lands, plus an occasional subtitle tip.',
       emailLabel: 'Email address',
       emailPlaceholder: 'you@example.com',
       submitButton: 'Notify me',
@@ -212,7 +212,7 @@ export const COPY: Record<Locale, SiteCopy> = {
         'Private by design: conversion runs in your browser with JavaScript. Nothing is uploaded, stored or tracked — close the tab and the file is gone.',
       afterDownloadHeading: 'Got what you needed?',
       afterDownloadPitch:
-        'Join the list and we will email you when new tools land, plus an occasional subtitle tip. No spam, unsubscribe any time.',
+        'Join the list and we will email you when new tools land, plus an occasional subtitle tip.',
       steps: [
         {
           title: 'Add your subtitle file',
@@ -325,7 +325,7 @@ and converting to VTT or ASS.
     subscribe: {
       defaultHeading: '新工具上线，第一时间通知你',
       defaultPitch:
-        '我们会陆续上线更多实用的浏览器小工具。留下邮箱，有新工具或字幕实用技巧时发邮件告诉你——绝不发垃圾邮件，随时可退订。',
+        '我们会陆续上线更多实用的浏览器小工具。留下邮箱，有新工具或字幕实用技巧时发邮件告诉你。',
       emailLabel: '邮箱地址',
       emailPlaceholder: 'you@example.com',
       submitButton: '订阅通知',
@@ -394,7 +394,7 @@ and converting to VTT or ASS.
         '隐私保障：所有转换都在浏览器本地通过 JavaScript 完成，不上传、不存储、不追踪——关掉页面，数据即刻清除。',
       afterDownloadHeading: '用得还顺手吗？',
       afterDownloadPitch:
-        '欢迎订阅邮件通知，有新的浏览器小工具上线或字幕实用技巧时我们会发邮件告诉你。绝不发垃圾邮件，随时可退订。',
+        '欢迎订阅邮件通知，有新的浏览器小工具上线或字幕实用技巧时我们会发邮件告诉你。',
       steps: [
         {
           title: '导入字幕文件',
