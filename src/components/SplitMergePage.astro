@@ -36,6 +36,7 @@ const runtimeConfig = JSON.stringify(
         mergeCount: '{files} 份文件 · 共合并 {total} 条字幕',
         mergeUnreadable: '无法识别该文件，未添加到列表。',
         mergePasteFirst: '请先粘贴字幕文本。',
+        mergeItem: '{name} — {count} 条字幕',
         removeBtn: '移除',
         headsUp: '提示：\n• ',
       }
@@ -57,6 +58,7 @@ const runtimeConfig = JSON.stringify(
         mergeCount: '{files} files · {total} cues merged',
         mergeUnreadable: 'Could not read that as a subtitle file — nothing added.',
         mergePasteFirst: 'Paste some subtitle text first.',
+        mergeItem: '{name} — {count} cues',
         removeBtn: 'Remove',
         headsUp: 'Heads up:\n• ',
       },
@@ -568,7 +570,7 @@ function renderMerge() {
   mergeFiles.forEach((f, i) => {
     const li = document.createElement('li');
     const span = document.createElement('span');
-    span.textContent = `${f.name} — ${f.cues.length}`;
+    span.textContent = fmtMsg(i18n.mergeItem, { name: f.name, count: f.cues.length });
     const rm = document.createElement('button');
     rm.type = 'button';
     rm.className = 'chip';

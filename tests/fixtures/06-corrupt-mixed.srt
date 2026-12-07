@@ -1,0 +1,13 @@
+1
+00:00:01,000 --> 00:00:03,000
+Valid cue one.
+
+Broken block without any arrow timing line
+
+3
+00:99:XX,000 --> 00:00:08,000
+Bad timestamp cue.
+
+4
+00:00:09,000 --> 00:00:11,500
+Valid cue two.

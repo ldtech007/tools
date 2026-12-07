@@ -285,15 +285,15 @@ const runtimeConfig = JSON.stringify(
 }
 .tc-stage-empty{color:#9ca3b8;font-size:14px;margin:auto 0}
 .tc-stage-top,.tc-stage-bottom{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:92%}
-.tc-sub-primary{
+.tc-stage :global(.tc-sub-primary){
   color:#ffffff;font-size:20px;font-weight:700;line-height:1.35;white-space:pre-line;
   text-shadow:0 1px 4px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.95);
 }
-.tc-sub-secondary{
+.tc-stage :global(.tc-sub-secondary){
   color:#ffd966;font-size:15px;font-weight:600;line-height:1.35;white-space:pre-line;
   text-shadow:0 1px 4px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.95);
 }
-.tc-stage[data-styled="false"] .tc-sub-secondary{
+.tc-stage[data-styled="false"] :global(.tc-sub-secondary){
   color:#ffffff;font-size:18px;font-weight:600;
 }
 </style>
