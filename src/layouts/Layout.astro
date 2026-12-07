@@ -1,17 +1,30 @@
 ---
 import '../styles.css';
+import { COPY, getLocalizedPath, type Locale } from '../i18n/index.ts';
 
 interface Props {
   title: string;
   description: string;
-  path: string; // canonical path, e.g. '/subtitle-converter/'
+  path: string; // base path without locale prefix, e.g. '/' or '/subtitle-converter/'
+  locale?: Locale;
 }
-const { title, description, path } = Astro.props;
+const { title, description, path, locale = 'en' } = Astro.props;
 const site = 'https://tools.ldtiger.com';
-const canonical = `${site}${path}`;
+const t = COPY[locale];
+
+const enPath = getLocalizedPath(path, 'en');
+const zhPath = getLocalizedPath(path, 'zh');
+const hasZhRoute = enPath === '/' || enPath === '/subtitle-converter/';
+const currentPath = getLocalizedPath(path, locale);
+const canonical = `${site}${currentPath}`;
+
+const altLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+const altPath = altLocale === 'zh' ? zhPath : enPath;
+const homePath = getLocalizedPath('/', locale);
+const converterPath = getLocalizedPath('/subtitle-converter/', locale);
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang={t.htmlLang}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,26 +32,78 @@ const canonical = `${site}${path}`;
   <meta name="description" content={description} />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="canonical" href={canonical} />
+  {hasZhRoute && (
+    <>
+      <link rel="alternate" hreflang="en" href={`${site}${enPath}`} />
+      <link rel="alternate" hreflang="zh-CN" href={`${site}${zhPath}`} />
+      <link rel="alternate" hreflang="x-default" href={`${site}${enPath}`} />
+    </>
+  )}
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
   <meta property="og:url" content={canonical} />
+  <meta property="og:locale" content={t.ogLocale} />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
+  {hasZhRoute && (
+    <script is:inline define:vars={{ locale, zhPath }}>
+      (function () {
+        try {
+          if (locale !== 'en') return;
+          var pref = localStorage.getItem('lang-pref');
+          if (pref === 'en') return;
+          if (pref === 'zh') {
+            location.replace(zhPath + location.search + location.hash);
+            return;
+          }
+          var langs = (navigator.languages && navigator.languages.length)
+            ? navigator.languages
+            : [navigator.language || ''];
+          var matched = 'en';
+          for (var i = 0; i < langs.length; i++) {
+            var l = String(langs[i] || '').toLowerCase();
+            if (l.indexOf('zh') === 0) { matched = 'zh'; break; }
+            if (l.indexOf('en') === 0) { matched = 'en'; break; }
+          }
+          if (matched === 'zh') {
+            location.replace(zhPath + location.search + location.hash);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  )}
 </head>
 <body>
   <header class="site-head">
-    <a class="wordmark" href="/">tools<span>.</span>ldtiger</a>
+    <a class="wordmark" href={homePath}>tools<span>.</span>ldtiger</a>
     <nav>
-      <a href="/subtitle-converter/">Subtitle Converter</a>
+      <a href={converterPath}>{t.nav.subtitleConverter}</a>
+      {hasZhRoute && (
+        <a
+          class="lang-switch"
+          href={altPath}
+          data-set-lang={altLocale}
+          aria-label={t.nav.switchLangAria}
+        >{t.nav.switchLangLabel}</a>
+      )}
     </nav>
   </header>
   <main>
     <slot />
   </main>
   <footer class="site-foot">
-    tools.ldtiger.com — small free tools that run in your browser. Your files stay on your device.
+    {t.footer}
   </footer>
+  <script is:inline>
+    document.querySelectorAll('[data-set-lang]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        try {
+          localStorage.setItem('lang-pref', el.getAttribute('data-set-lang') || 'en');
+        } catch (e) {}
+      });
+    });
+  </script>
 </body>
 </html>

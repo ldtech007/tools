@@ -8,6 +8,26 @@
 // - ASS:  H:MM:SS.cc    (centiseconds, single-digit hour, in Dialogue lines)
 
 export type SubFormat = 'srt' | 'vtt' | 'ass';
+export type SubLocale = 'en' | 'zh';
+
+const WARN_MESSAGES = {
+  en: {
+    noTiming: (snippet: string) => `Skipped a block with no timing line: "${snippet}…"`,
+    badTimestamp: (snippet: string) => `Skipped a cue with an unreadable timestamp: "${snippet}"`,
+    assNoFormat: 'ASS file has Dialogue lines but no Format line; skipped it.',
+    assBadTime: (snippet: string) => `Skipped an ASS Dialogue line with a bad time: "${snippet}"`,
+    unknownFormat: 'Could not tell what format this is. Drop an .srt, .vtt or .ass file, or paste its text.',
+    noCues: 'No cues were found in this file.',
+  },
+  zh: {
+    noTiming: (snippet: string) => `已跳过缺少时间轴的段落：“${snippet}…”`,
+    badTimestamp: (snippet: string) => `已跳过时间戳格式异常的条目：“${snippet}”`,
+    assNoFormat: '该 ASS 文件包含 Dialogue 行，但缺少 Format 定义，已跳过。',
+    assBadTime: (snippet: string) => `已跳过时间格式异常的 ASS 对话行：“${snippet}”`,
+    unknownFormat: '无法识别字幕格式。请拖入 .srt、.vtt 或 .ass 文件，或直接粘贴字幕内容。',
+    noCues: '未在文件中找到任何字幕条目。',
+  },
+};
 
 export interface Cue {
   start: number; // ms
@@ -84,7 +104,8 @@ export function plainToAssText(text: string): string {
 }
 
 /** Shared SRT/VTT block parser. Blocks are split on blank lines. */
-function parseTimedBlocks(text: string, format: 'srt' | 'vtt', warnings: string[]): Cue[] {
+function parseTimedBlocks(text: string, format: 'srt' | 'vtt', warnings: string[], locale: SubLocale): Cue[] {
+  const msg = WARN_MESSAGES[locale];
   const cues: Cue[] = [];
   const blocks = text.replace(/\r\n?/g, '\n').split(/\n\s*\n/);
   for (const block of blocks) {
@@ -95,7 +116,7 @@ function parseTimedBlocks(text: string, format: 'srt' | 'vtt', warnings: string[
     if (timeIdx === -1) {
       // A block with text but no timing line is malformed for our purposes.
       if (lines.some((l) => l.trim().length > 1)) {
-        warnings.push(`Skipped a block with no timing line: "${lines[0].slice(0, 40)}…"`);
+        warnings.push(msg.noTiming(lines[0].slice(0, 40)));
       }
       continue;
     }
@@ -104,7 +125,7 @@ function parseTimedBlocks(text: string, format: 'srt' | 'vtt', warnings: string[
     const start = parseTimestamp(startRaw);
     const end = parseTimestamp(endRaw);
     if (start === null || end === null) {
-      warnings.push(`Skipped a cue with an unreadable timestamp: "${lines[timeIdx].slice(0, 50)}"`);
+      warnings.push(msg.badTimestamp(lines[timeIdx].slice(0, 50)));
       continue;
     }
     const body = lines.slice(timeIdx + 1).join('\n').trim();
@@ -116,7 +137,8 @@ function parseTimedBlocks(text: string, format: 'srt' | 'vtt', warnings: string[
 }
 
 /** Parse the [Events] section of an ASS/SSA file using its Format line. */
-function parseAss(text: string, warnings: string[]): Cue[] {
+function parseAss(text: string, warnings: string[], locale: SubLocale): Cue[] {
+  const msg = WARN_MESSAGES[locale];
   const cues: Cue[] = [];
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   let inEvents = false;
@@ -132,7 +154,7 @@ function parseAss(text: string, warnings: string[]): Cue[] {
     }
     if (!/^Dialogue:/i.test(trimmed)) continue;
     if (!fields) {
-      warnings.push('ASS file has Dialogue lines but no Format line; skipped it.');
+      warnings.push(msg.assNoFormat);
       break;
     }
     // Text is the last field and may itself contain commas, so split only
@@ -146,7 +168,7 @@ function parseAss(text: string, warnings: string[]): Cue[] {
     const start = parseTimestamp(values.start || '');
     const end = parseTimestamp(values.end || '');
     if (start === null || end === null) {
-      warnings.push(`Skipped an ASS Dialogue line with a bad time: "${trimmed.slice(0, 50)}"`);
+      warnings.push(msg.assBadTime(trimmed.slice(0, 50)));
       continue;
     }
     cues.push({
@@ -159,14 +181,15 @@ function parseAss(text: string, warnings: string[]): Cue[] {
   return cues;
 }
 
-export function parseSubtitles(text: string, filename = ''): ParseResult {
+export function parseSubtitles(text: string, filename = '', locale: SubLocale = 'en'): ParseResult {
+  const msg = WARN_MESSAGES[locale];
   const warnings: string[] = [];
   const format = detectFormat(text, filename);
   if (!format) {
-    return { format: null, cues: [], warnings: ['Could not tell what format this is. Drop an .srt, .vtt or .ass file, or paste its text.'] };
+    return { format: null, cues: [], warnings: [msg.unknownFormat] };
   }
-  const cues = format === 'ass' ? parseAss(text, warnings) : parseTimedBlocks(text, format, warnings);
-  if (!cues.length && !warnings.length) warnings.push('No cues were found in this file.');
+  const cues = format === 'ass' ? parseAss(text, warnings, locale) : parseTimedBlocks(text, format, warnings, locale);
+  if (!cues.length && !warnings.length) warnings.push(msg.noCues);
   cues.sort((a, b) => a.start - b.start);
   return { format, cues, warnings };
 }

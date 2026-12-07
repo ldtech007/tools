@@ -1,0 +1,298 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Subscribe from './Subscribe.astro';
+import { COPY, type Locale } from '../i18n/index.ts';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = COPY[locale].converter;
+const runtimeConfig = JSON.stringify({ locale, ...t.runtime });
+---
+<Layout title={t.title} description={t.description} path="/subtitle-converter/" locale={locale}>
+<div class="wrap">
+  <div style="max-width:820px;margin-top:26px">
+    <span class="pill"><span class="dot"></span> {t.pill}</span>
+    <h1 style="margin-top:16px">{t.h1}</h1>
+    <p class="dek">{t.dek}</p>
+  </div>
+
+  <div class="tc-card">
+    <div class="tc-drop" id="dropZone" role="button" tabindex="0" aria-label={t.dropAria}>
+      <strong>{t.dropTitle}</strong>
+      <span>{t.dropSubtitle}</span>
+      <span class="tc-file" id="fileName"></span>
+    </div>
+    <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.txt" hidden />
+    <label class="tc-label" for="pasteInput">{t.pasteLabel}</label>
+    <textarea id="pasteInput" class="tc-area" rows="6" spellcheck="false"
+      placeholder={t.pastePlaceholder}></textarea>
+    <div class="tc-row">
+      <button class="btn btn-ghost" type="button" id="sampleBtn">{t.sampleBtn}</button>
+      <button class="btn btn-ghost" type="button" id="clearBtn">{t.clearBtn}</button>
+      <span class="tc-status" id="statusLine">{t.statusInitial}</span>
+    </div>
+
+    <div class="tc-controls">
+      <div class="tc-field">
+        <label for="outputFormat">{t.outputFormatLabel}</label>
+        <select id="outputFormat">
+          <option value="srt">SRT (.srt)</option>
+          <option value="vtt">WebVTT (.vtt)</option>
+          <option value="ass">ASS (.ass)</option>
+        </select>
+      </div>
+      <div class="tc-field">
+        <label for="shiftSeconds">{t.shiftSecondsLabel}</label>
+        <input type="number" id="shiftSeconds" step="0.1" value="0" />
+      </div>
+      <div class="tc-field">
+        <label for="shiftMs">{t.shiftMsLabel}</label>
+        <input type="number" id="shiftMs" step="50" value="0" />
+      </div>
+      <div class="tc-field tc-presets">
+        <span class="tc-preset-label">{t.quickShiftLabel}</span>
+        <div>
+          <button type="button" class="chip" data-shift="-1000">−1s</button>
+          <button type="button" class="chip" data-shift="-500">−0.5s</button>
+          <button type="button" class="chip" data-shift="500">+0.5s</button>
+          <button type="button" class="chip" data-shift="1000">+1s</button>
+        </div>
+      </div>
+    </div>
+    <p class="tc-hint">{t.shiftHint}</p>
+
+    <div class="tc-warnings" id="warningBox" hidden></div>
+    <label class="tc-label" for="preview">{t.previewLabel}</label>
+    <textarea id="preview" class="tc-area tc-preview" rows="12" readonly spellcheck="false"
+      placeholder={t.previewPlaceholder}></textarea>
+    <div class="tc-row">
+      <button class="btn btn-grad" type="button" id="downloadBtn" disabled>{t.downloadBtn}</button>
+      <span class="tc-status" id="cueCount"></span>
+    </div>
+    <p class="tc-privacy">{t.privacyNote}</p>
+    <div id="afterDownload" hidden>
+      <Subscribe
+        locale={locale}
+        heading={t.afterDownloadHeading}
+        pitch={t.afterDownloadPitch}
+      />
+    </div>
+  </div>
+
+  <div class="steps">
+    {t.steps.map((step, i) => (
+      <div class="step">
+        <div class="step-num">{i + 1}</div>
+        <div>
+          <h3>{step.title}</h3>
+          <p>{step.body}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <section style="max-width:760px;margin:36px 0">
+    <h2 style="font-size:32px;margin-bottom:14px">{t.formatsHeading}</h2>
+    {t.formats.map((fmt) => (
+      <p style="color:var(--muted)"><strong style="color:var(--ink)">{fmt.name}</strong>{fmt.body}</p>
+    ))}
+  </section>
+
+  <div class="callout">
+    <h3>{t.callout.heading}</h3>
+    <p>{t.callout.beforeLink}<a href="https://sublive.ldtiger.com" target="_blank" rel="noopener">{t.callout.linkText}</a>{t.callout.afterLink}</p>
+  </div>
+
+  <div class="faq">
+    <h2>{t.faqHeading}</h2>
+    {t.faq.map((item) => (
+      <details>
+        <summary>{item.question}<span>+</span></summary>
+        <p>
+          {item.answer}
+          {item.linkText && (
+            <>
+              <a href="https://sublive.ldtiger.com" target="_blank" rel="noopener">{item.linkText}</a>
+              {item.afterLink}
+            </>
+          )}
+        </p>
+      </details>
+    ))}
+  </div>
+</div>
+
+<script type="application/json" id="converter-i18n" set:html={runtimeConfig} />
+
+<style>
+.tc-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px;max-width:820px;margin:8px 0 12px}
+.tc-drop{border:2px dashed var(--line);border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.tc-drop strong{font-size:18px}
+.tc-drop span{color:var(--muted);font-size:14px}
+.tc-drop.drag{border-color:var(--brand);background:var(--brand-soft)}
+.tc-drop .tc-file{color:var(--brand);font-weight:700}
+.tc-label{display:block;font-weight:700;margin:18px 0 8px;font-size:15px}
+.tc-area{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;background:var(--bg);color:var(--ink);resize:vertical}
+.tc-area:focus{outline:2px solid var(--brand);outline-offset:1px}
+.tc-preview{background:var(--surface)}
+.tc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.tc-status{color:var(--muted);font-size:14px;font-weight:600}
+.tc-controls{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+@media(max-width:640px){.tc-controls{grid-template-columns:1fr}}
+.tc-field label,.tc-preset-label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.tc-field select,.tc-field input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;font-family:inherit;background:var(--bg);color:var(--ink);min-height:44px}
+.tc-presets .chip{margin-right:6px;padding:8px 14px;font-size:13px}
+.tc-hint{color:var(--muted);font-size:14px;margin:10px 0 0}
+.tc-warnings{background:#FFF6DB;border:1px solid #F0D98A;color:#5C4A00;border-radius:14px;padding:14px 18px;font-size:14px;margin-top:18px;white-space:pre-line}
+@media (prefers-color-scheme: dark){.tc-warnings{background:#2E2A14;border-color:#5A5225;color:#F5E6A8}}
+.tc-privacy{color:var(--muted);font-size:13.5px;margin:16px 0 0}
+</style>
+
+<script>
+import { parseSubtitles, serialize, type Cue, type SubFormat, type SubLocale } from '../lib/subtitles.ts';
+
+interface RuntimeI18n {
+  locale: SubLocale;
+  noFile: string;
+  detectedFormat: string;
+  unreadable: string;
+  cueCount: string;
+  clamped: string;
+  headsUp: string;
+  sampleText: string;
+  sampleBaseName: string;
+  defaultBaseName: string;
+}
+
+const i18nEl = document.getElementById('converter-i18n');
+const i18n: RuntimeI18n = i18nEl?.textContent
+  ? JSON.parse(i18nEl.textContent)
+  : {
+      locale: 'en',
+      noFile: 'No file yet.',
+      detectedFormat: 'Detected format: {format} · {count} cues',
+      unreadable: 'Could not read that as a subtitle file.',
+      cueCount: '{count} cues → {format}',
+      clamped: '{count} cue(s) would have started before 0 and were clamped to 00:00:00.',
+      headsUp: 'Heads up:\n• ',
+      sampleText: '',
+      sampleBaseName: 'sample',
+      defaultBaseName: 'subtitles',
+    };
+
+const fmtMsg = (tpl: string, vars: Record<string, string | number>) =>
+  tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const dropZone = $('dropZone');
+const fileInput = $<HTMLInputElement>('fileInput');
+const pasteInput = $<HTMLTextAreaElement>('pasteInput');
+const preview = $<HTMLTextAreaElement>('preview');
+const outFmt = $<HTMLSelectElement>('outputFormat');
+const warnBox = $('warningBox');
+const shiftSec = $<HTMLInputElement>('shiftSeconds');
+const shiftMs = $<HTMLInputElement>('shiftMs');
+const statusLine = $('statusLine');
+const cueCount = $('cueCount');
+const fileNameEl = $('fileName');
+const downloadBtn = $<HTMLButtonElement>('downloadBtn');
+
+let cues: Cue[] = [];
+let parseWarnings: string[] = [];
+let baseName = i18n.defaultBaseName;
+let currentText = '';
+
+function currentShift() { return parseInt(shiftMs.value, 10) || 0; }
+
+function setShift(ms: number) {
+  shiftMs.value = String(Math.round(ms));
+  shiftSec.value = String(Math.round(ms) / 1000);
+  render();
+}
+
+function render() {
+  const extra: string[] = [];
+  if (!cues.length) {
+    preview.value = '';
+    cueCount.textContent = '';
+    downloadBtn.disabled = true;
+  } else {
+    const fmt = outFmt.value as SubFormat;
+    const out = serialize(cues, fmt, currentShift());
+    preview.value = out.text;
+    currentText = out.text;
+    cueCount.textContent = fmtMsg(i18n.cueCount, { count: cues.length, format: fmt.toUpperCase() });
+    if (out.clamped) extra.push(fmtMsg(i18n.clamped, { count: out.clamped }));
+    downloadBtn.disabled = false;
+  }
+  const all = [...parseWarnings, ...extra];
+  warnBox.hidden = !all.length;
+  warnBox.textContent = all.length ? i18n.headsUp + all.join('\n• ') : '';
+}
+
+function loadSource(text: string, name: string) {
+  const r = parseSubtitles(text, name || '', i18n.locale);
+  cues = r.cues;
+  parseWarnings = r.warnings;
+  if (name) baseName = name.replace(/\.[^.]+$/, '') || i18n.defaultBaseName;
+  statusLine.textContent = r.format
+    ? fmtMsg(i18n.detectedFormat, { format: r.format.toUpperCase(), count: r.cues.length })
+    : i18n.unreadable;
+  if (r.format && outFmt.value === r.format) {
+    outFmt.value = r.format === 'srt' ? 'vtt' : 'srt';
+  }
+  render();
+}
+
+function readFile(file?: File | null) {
+  if (!file) return;
+  fileNameEl.textContent = file.name;
+  file.text().then((t) => { pasteInput.value = t; loadSource(t, file.name); });
+}
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+fileInput.addEventListener('change', () => readFile(fileInput.files?.[0]));
+['dragover', 'dragenter'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag'); }));
+['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag'); }));
+dropZone.addEventListener('drop', (e) => readFile(e.dataTransfer?.files?.[0]));
+pasteInput.addEventListener('input', () => { fileNameEl.textContent = ''; loadSource(pasteInput.value, ''); });
+
+outFmt.addEventListener('change', render);
+shiftSec.addEventListener('input', () => setShift((parseFloat(shiftSec.value) || 0) * 1000));
+shiftMs.addEventListener('input', () => setShift(parseInt(shiftMs.value, 10) || 0));
+document.querySelectorAll<HTMLButtonElement>('[data-shift]').forEach((b) =>
+  b.addEventListener('click', () => setShift(currentShift() + parseInt(b.dataset.shift || '0', 10))));
+
+$('sampleBtn').addEventListener('click', () => {
+  pasteInput.value = i18n.sampleText;
+  fileNameEl.textContent = '';
+  baseName = i18n.sampleBaseName;
+  loadSource(i18n.sampleText, `${i18n.sampleBaseName}.srt`);
+});
+$('clearBtn').addEventListener('click', () => {
+  pasteInput.value = ''; fileNameEl.textContent = ''; cues = []; parseWarnings = [];
+  statusLine.textContent = i18n.noFile; render();
+});
+
+const MIME: Record<SubFormat, string> = {
+  srt: 'text/plain;charset=utf-8',
+  vtt: 'text/vtt;charset=utf-8',
+  ass: 'text/plain;charset=utf-8',
+};
+downloadBtn.addEventListener('click', () => {
+  const fmt = outFmt.value as SubFormat;
+  const blob = new Blob([currentText], { type: MIME[fmt] });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${baseName}.${fmt}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const ad = document.getElementById('afterDownload');
+  if (ad) ad.hidden = false;
+});
+render();
+</script>
+</Layout>
