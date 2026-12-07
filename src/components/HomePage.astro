@@ -2,55 +2,190 @@
 import Layout from '../layouts/Layout.astro';
 import Subscribe from './Subscribe.astro';
 import { COPY, getLocalizedPath, type Locale } from '../i18n/index.ts';
+import {
+  SITE_URL,
+  getLiveTools,
+  getActiveCategories,
+} from '../data/tools.ts';
 
 interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
 const t = COPY[locale].home;
-const converterPath = getLocalizedPath('/subtitle-converter/', locale);
-const splitMergePath = getLocalizedPath('/subtitle-split-merge/', locale);
-const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
+const liveTools = getLiveTools();
+const activeCategories = getActiveCategories();
+
+const isZh = locale === 'zh';
+const allLabel = isZh ? '全部工具' : 'All Tools';
+const searchPlaceholder = isZh
+  ? '搜索工具，例如：时间戳、SRT、双语、拆分...'
+  : 'Filter tools, e.g. timestamp, SRT, bilingual, split...';
+const noMatchText = isZh
+  ? '没有找到匹配的工具，试试其他关键词。'
+  : 'No matching tools. Try another keyword.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'ldtiger Tools',
+  url: `${SITE_URL}${getLocalizedPath('/', locale)}`,
+  description: t.description,
+  inLanguage: isZh ? 'zh-CN' : 'en',
+};
 ---
-<Layout title={t.title} description={t.description} path="/" locale={locale}>
+<Layout title={t.title} description={t.description} path="/" locale={locale} jsonLd={jsonLd}>
 <div class="wrap">
   <div style="max-width:820px;margin-top:26px">
     <span class="pill"><span class="dot"></span> {t.pill}</span>
     <h1 style="margin-top:16px">{t.h1}</h1>
     <p class="dek">{t.dek}</p>
+
+    <div class="home-search">
+      <input
+        type="search"
+        id="homeFilterInput"
+        placeholder={searchPlaceholder}
+        aria-label={searchPlaceholder}
+      />
+    </div>
   </div>
 
-  <div class="tool-grid">
-    <a class="tool-card" href={converterPath}>
-      <h2>{t.subtitleCard.title}</h2>
-      <p>{t.subtitleCard.description}</p>
-      <span class="tool-go">{t.subtitleCard.cta}</span>
-    </a>
-    <a class="tool-card" href={splitMergePath}>
-      <h2>{t.splitMergeCard.title}</h2>
-      <p>{t.splitMergeCard.description}</p>
-      <span class="tool-go">{t.splitMergeCard.cta}</span>
-    </a>
-    <a class="tool-card" href={bilingualPath}>
-      <h2>{t.bilingualCard.title}</h2>
-      <p>{t.bilingualCard.description}</p>
-      <span class="tool-go">{t.bilingualCard.cta}</span>
-    </a>
+  <div class="cat-tabs" role="tablist" aria-label={isZh ? '工具分类' : 'Tool categories'}>
+    <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">
+      {allLabel} <span class="cat-count">{liveTools.length}</span>
+    </button>
+    {activeCategories.map((cat) => {
+      const count = liveTools.filter((tool) => tool.category === cat.id).length;
+      return (
+        <button type="button" class="cat-tab" data-cat={cat.id} role="tab" aria-selected="false">
+          {cat[locale].label} <span class="cat-count">{count}</span>
+        </button>
+      );
+    })}
   </div>
+
+  <div class="tool-grid" id="homeToolGrid">
+    {liveTools.map((tool) => {
+      const copy = tool[locale];
+      const searchBlob = [
+        tool.en.name,
+        tool.en.description,
+        tool.zh.name,
+        tool.zh.description,
+        ...tool.tags,
+        ...tool.keywords,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return (
+        <a
+          class="tool-card"
+          href={getLocalizedPath(tool.path, locale)}
+          data-cat={tool.category}
+          data-search={searchBlob}
+        >
+          <div>
+            <div class="tag-row">
+              {tool.tags.map((tag) => (
+                <span class="tag">{tag}</span>
+              ))}
+            </div>
+            <h2>{copy.name}</h2>
+            <p>{copy.description}</p>
+          </div>
+          <span class="tool-go">{copy.cta}</span>
+        </a>
+      );
+    })}
+  </div>
+  <p id="homeNoMatch" class="home-no-match" hidden>{noMatchText}</p>
 
   <Subscribe locale={locale} />
 </div>
+
+<script is:inline>
+  (function () {
+    var input = document.getElementById('homeFilterInput');
+    var tabs = document.querySelectorAll('.cat-tab');
+    var cards = document.querySelectorAll('#homeToolGrid .tool-card');
+    var noMatch = document.getElementById('homeNoMatch');
+    var currentCat = 'all';
+
+    function applyFilter() {
+      var q = input ? String(input.value || '').trim().toLowerCase() : '';
+      var visible = 0;
+      cards.forEach(function (card) {
+        var cat = card.getAttribute('data-cat');
+        var blob = card.getAttribute('data-search') || '';
+        var okCat = currentCat === 'all' || cat === currentCat;
+        var okQuery = !q || blob.indexOf(q) !== -1;
+        var show = okCat && okQuery;
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      if (noMatch) noMatch.hidden = visible > 0;
+    }
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        currentCat = tab.getAttribute('data-cat') || 'all';
+        tabs.forEach(function (t) {
+          var active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        applyFilter();
+      });
+    });
+
+    if (input) input.addEventListener('input', applyFilter);
+
+    // Support direct hash links like /#cat-dev
+    var hash = location.hash || '';
+    if (hash.indexOf('#cat-') === 0) {
+      var targetCat = hash.slice(5);
+      var targetTab = document.querySelector('.cat-tab[data-cat="' + targetCat + '"]');
+      if (targetTab) targetTab.click();
+    }
+  })();
+</script>
+
 <style>
-.tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;max-width:900px}
-@media(max-width:780px){.tool-grid{grid-template-columns:1fr}}
+.home-search{margin-top:22px;max-width:540px}
+.home-search input{
+  width:100%;padding:12px 16px;border-radius:14px;
+  border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+  font-size:15px;font-family:inherit;outline:none;
+}
+.home-search input:focus{border-color:var(--brand)}
+.cat-tabs{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;
+  padding-bottom:14px;border-bottom:1px solid var(--line);
+}
+.cat-tab{
+  display:inline-flex;align-items:center;gap:6px;
+  border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700;
+  font-family:inherit;cursor:pointer;
+}
+.cat-tab:hover{border-color:var(--brand);color:var(--brand)}
+.cat-tab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.cat-count{opacity:.75;font-size:12px}
+.tool-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px;
+}
+@media(max-width:860px){.tool-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){.tool-grid{grid-template-columns:1fr}}
 .tool-card{
-  display:block;background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--radius);padding:24px;color:var(--ink);
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;color:var(--ink);
 }
 a.tool-card:hover{border-color:var(--brand);text-decoration:none}
-.tool-card h2{margin:0 0 8px;font-size:21px}
-.tool-card p{margin:0;color:var(--muted)}
-.tool-go{display:inline-block;margin-top:14px;color:var(--brand);font-weight:700}
-.tool-soon{opacity:.65}
+.tool-card h2{margin:0 0 8px;font-size:20px}
+.tool-card p{margin:0;color:var(--muted);font-size:15px}
+.tool-go{display:inline-block;margin-top:16px;color:var(--brand);font-weight:700;font-size:14.5px}
+.home-no-match{margin:28px 0;color:var(--muted);font-size:15px}
 </style>
 </Layout>

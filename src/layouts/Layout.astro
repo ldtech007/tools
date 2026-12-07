@@ -1,15 +1,23 @@
 ---
 import '../styles.css';
 import { COPY, getLocalizedPath, type Locale } from '../i18n/index.ts';
+import {
+  SITE_URL,
+  getLiveTools,
+  getActiveCategories,
+  getToolsByCategory,
+  buildSearchIndex,
+} from '../data/tools.ts';
 
 interface Props {
   title: string;
   description: string;
   path: string; // base path without locale prefix, e.g. '/' or '/subtitle-converter/'
   locale?: Locale;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
-const { title, description, path, locale = 'en' } = Astro.props;
-const site = 'https://tools.ldtiger.com';
+const { title, description, path, locale = 'en', jsonLd } = Astro.props;
+const site = SITE_URL;
 const t = COPY[locale];
 
 const enPath = getLocalizedPath(path, 'en');
@@ -20,9 +28,18 @@ const canonical = `${site}${currentPath}`;
 const altLocale: Locale = locale === 'zh' ? 'en' : 'zh';
 const altPath = altLocale === 'zh' ? zhPath : enPath;
 const homePath = getLocalizedPath('/', locale);
-const converterPath = getLocalizedPath('/subtitle-converter/', locale);
-const splitMergePath = getLocalizedPath('/subtitle-split-merge/', locale);
-const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
+
+const liveTools = getLiveTools();
+const activeCategories = getActiveCategories();
+const searchIndex = buildSearchIndex(locale, getLocalizedPath);
+
+const searchPlaceholder = locale === 'zh'
+  ? '搜索工具或格式，如：时间戳、SRT、双语...'
+  : 'Search tools or formats (e.g. timestamp, SRT, VTT)...';
+const searchButtonLabel = locale === 'zh' ? '搜索' : 'Search';
+const searchEmptyText = locale === 'zh' ? '没有匹配的工具' : 'No matching tools found';
+
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!DOCTYPE html>
 <html lang={t.htmlLang}>
@@ -44,6 +61,9 @@ const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
+  {jsonLdList.map((schema) => (
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  ))}
   <script is:inline define:vars={{ locale, zhPath }}>
     (function () {
       try {
@@ -73,10 +93,20 @@ const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
 <body>
   <header class="site-head">
     <a class="wordmark" href={homePath}>tools<span>.</span>ldtiger</a>
-    <nav>
-      <a href={converterPath}>{t.nav.subtitleConverter}</a>
-      <a href={splitMergePath}>{t.nav.splitMerge}</a>
-      <a href={bilingualPath}>{t.nav.bilingualMerge}</a>
+    <nav aria-label="Primary">
+      {liveTools.length <= 5 ? (
+        liveTools.map((tool) => (
+          <a href={getLocalizedPath(tool.path, locale)}>{tool[locale].shortName}</a>
+        ))
+      ) : (
+        activeCategories.map((cat) => (
+          <a href={`${homePath}#cat-${cat.id}`}>{cat[locale].shortLabel}</a>
+        ))
+      )}
+      <button type="button" class="nav-search-btn" id="openCmdKBtn" aria-label={searchButtonLabel}>
+        <span>{searchButtonLabel}</span>
+        <kbd>⌘K</kbd>
+      </button>
       <a
         class="lang-switch"
         href={altPath}
@@ -85,20 +115,170 @@ const bilingualPath = getLocalizedPath('/subtitle-bilingual-merge/', locale);
       >{t.nav.switchLangLabel}</a>
     </nav>
   </header>
+
   <main>
     <slot />
   </main>
+
   <footer class="site-foot">
-    {t.footer}
+    <div class="foot-inner">
+      <div class="foot-cols">
+        {activeCategories.map((cat) => (
+          <div class="foot-col">
+            <h3>{cat[locale].label}</h3>
+            <ul>
+              {getToolsByCategory(cat.id).map((tool) => (
+                <li>
+                  <a href={getLocalizedPath(tool.path, locale)}>{tool[locale].name}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div class="foot-col">
+          <h3>{locale === 'zh' ? '关于本站' : 'About'}</h3>
+          <ul>
+            <li><a href={homePath}>{locale === 'zh' ? '全部工具' : 'All Tools'}</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+            <li><a href="/sitemap-index.xml">Sitemap</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>{t.footer}</span>
+        <a href={altPath} data-set-lang={altLocale}>{t.nav.switchLangLabel}</a>
+      </div>
+    </div>
   </footer>
-  <script is:inline>
-    document.querySelectorAll('[data-set-lang]').forEach(function (el) {
-      el.addEventListener('click', function () {
-        try {
-          localStorage.setItem('lang-pref', el.getAttribute('data-set-lang') || 'en');
-        } catch (e) {}
+
+  <div class="cmdk-backdrop" id="cmdkModal" role="dialog" aria-modal="true" aria-label={searchButtonLabel}>
+    <div class="cmdk-dialog">
+      <div class="cmdk-head">
+        <input type="text" id="cmdkInput" placeholder={searchPlaceholder} autocomplete="off" />
+        <button type="button" class="cmdk-esc" id="cmdkClose">ESC</button>
+      </div>
+      <div class="cmdk-list" id="cmdkList"></div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ searchIndex, searchEmptyText }}>
+    (function () {
+      document.querySelectorAll('[data-set-lang]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          try {
+            localStorage.setItem('lang-pref', el.getAttribute('data-set-lang') || 'en');
+          } catch (e) {}
+        });
       });
-    });
+
+      var modal = document.getElementById('cmdkModal');
+      var input = document.getElementById('cmdkInput');
+      var list = document.getElementById('cmdkList');
+      var openBtn = document.getElementById('openCmdKBtn');
+      var closeBtn = document.getElementById('cmdkClose');
+      if (!modal || !input || !list) return;
+
+      var activeIdx = 0;
+      var filtered = searchIndex.slice();
+
+      function esc(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c;
+        });
+      }
+
+      function render(q) {
+        var kw = String(q || '').trim().toLowerCase();
+        filtered = !kw
+          ? searchIndex.slice()
+          : searchIndex.filter(function (item) {
+              return item.searchText.indexOf(kw) !== -1;
+            });
+        activeIdx = 0;
+        if (!filtered.length) {
+          list.innerHTML = '<div class="cmdk-empty">' + esc(searchEmptyText) + '</div>';
+          return;
+        }
+        list.innerHTML = filtered
+          .map(function (item, idx) {
+            return (
+              '<a class="cmdk-item' +
+              (idx === 0 ? ' active' : '') +
+              '" href="' +
+              esc(item.path) +
+              '" data-idx="' +
+              idx +
+              '">' +
+              '<div><span class="cmdk-item-title">' +
+              esc(item.name) +
+              '</span><span class="cmdk-item-desc">' +
+              esc(item.description) +
+              '</span></div>' +
+              '<span class="cmdk-item-cat">' +
+              esc(item.categoryLabel) +
+              '</span></a>'
+            );
+          })
+          .join('');
+      }
+
+      function updateActive() {
+        var nodes = list.querySelectorAll('.cmdk-item');
+        nodes.forEach(function (n, idx) {
+          n.classList.toggle('active', idx === activeIdx);
+        });
+      }
+
+      function openModal() {
+        modal.classList.add('open');
+        input.value = '';
+        render('');
+        setTimeout(function () { input.focus(); }, 20);
+      }
+
+      function closeModal() {
+        modal.classList.remove('open');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+      input.addEventListener('input', function (e) {
+        render(e.target.value);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (filtered.length) {
+            activeIdx = (activeIdx + 1) % filtered.length;
+            updateActive();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (filtered.length) {
+            activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+            updateActive();
+          }
+        } else if (e.key === 'Enter') {
+          if (filtered[activeIdx]) {
+            e.preventDefault();
+            location.href = filtered[activeIdx].path;
+          }
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (modal.classList.contains('open')) closeModal();
+          else openModal();
+        } else if (e.key === 'Escape' && modal.classList.contains('open')) {
+          closeModal();
+        }
+      });
+    })();
   </script>
 </body>
 </html>

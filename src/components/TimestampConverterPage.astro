@@ -1,0 +1,572 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Subscribe from './Subscribe.astro';
+import { getLocalizedPath, type Locale } from '../i18n/index.ts';
+import { TIMESTAMP_COPY } from '../i18n/tools/timestamp.ts';
+import { SITE_URL, getRelatedTools } from '../data/tools.ts';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = TIMESTAMP_COPY[locale];
+const homePath = getLocalizedPath('/', locale);
+const pagePath = '/timestamp-converter/';
+const canonicalUrl = `${SITE_URL}${getLocalizedPath(pagePath, locale)}`;
+const relatedTools = getRelatedTools('timestamp-converter', 3);
+
+const codeSnippets = [
+  { lang: 'JavaScript / TypeScript', code: 'Math.floor(Date.now() / 1000)' },
+  { lang: 'Python', code: 'import time; int(time.time())' },
+  { lang: 'Go', code: 'time.Now().Unix()' },
+  { lang: 'PostgreSQL', code: 'SELECT EXTRACT(EPOCH FROM NOW())::BIGINT;' },
+  { lang: 'MySQL', code: 'SELECT UNIX_TIMESTAMP();' },
+  { lang: 'Bash / Linux', code: 'date +%s' },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: t.h1,
+    description: t.description,
+    url: canonicalUrl,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Any (Web Browser)',
+    inLanguage: locale === 'zh' ? 'zh-CN' : 'en',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    featureList: [
+      'Auto-detect 10/13/16/19-digit Unix timestamps',
+      'Convert ISO 8601 and human-readable dates to Unix epoch',
+      'Multi-timezone live comparison (UTC, Shanghai, New York, London, Tokyo)',
+      '100% client-side execution with zero server uploads',
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: t.breadcrumbHome,
+        item: `${SITE_URL}${homePath}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: t.breadcrumbCurrent,
+        item: canonicalUrl,
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: t.faq.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  },
+];
+---
+<Layout title={t.title} description={t.description} path={pagePath} locale={locale} jsonLd={jsonLd}>
+<div class="wrap">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href={homePath}>{t.breadcrumbHome}</a>
+    <span>/</span>
+    <a href={`${homePath}#cat-dev`}>{t.breadcrumbCategory}</a>
+    <span>/</span>
+    <span aria-current="page">{t.breadcrumbCurrent}</span>
+  </nav>
+
+  <div class="ts-hero">
+    <div class="ts-hero-copy">
+      <span class="pill"><span class="dot"></span> {t.pill}</span>
+      <h1 style="margin-top:14px">{t.h1}</h1>
+      <p class="dek">{t.dek}</p>
+    </div>
+
+    <div class="ts-clock-card">
+      <div class="ts-clock-head">
+        <span>{t.liveClockLabel}</span>
+        <button type="button" id="tsPauseBtn" class="ts-link-btn">{t.pauseBtn}</button>
+      </div>
+      <div class="ts-clock-main">
+        <output id="liveUnixSec" class="ts-clock-num">--</output>
+        <button type="button" id="copyLiveSecBtn" class="ts-mini-btn">{t.copyBtn}</button>
+      </div>
+      <div class="ts-clock-sub">
+        <span>ms: <output id="liveUnixMs" class="ts-mono">--</output></span>
+        <button type="button" id="copyLiveMsBtn" class="ts-link-btn">{t.copyMsBtn}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ts-workbench">
+    <section class="ts-panel ts-main-panel">
+      <div class="ts-field-head">
+        <label for="tsSmartInput">{t.inputLabel}</label>
+        <span id="tsUnitBadge" class="ts-unit-badge">{t.units.seconds}</span>
+      </div>
+
+      <div class="ts-input-row">
+        <input
+          id="tsSmartInput"
+          type="text"
+          class="ts-text-input"
+          placeholder={t.inputPlaceholder}
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" id="tsNowBtn" class="btn btn-ghost">{t.nowBtn}</button>
+      </div>
+
+      <div class="ts-controls-row">
+        <div class="ts-chips">
+          <button type="button" class="chip" data-shift="-86400">-1d</button>
+          <button type="button" class="chip" data-shift="-3600">-1h</button>
+          <button type="button" class="chip" data-shift="3600">+1h</button>
+          <button type="button" class="chip" data-shift="86400">+1d</button>
+          <button type="button" class="chip" data-shift="604800">+7d</button>
+          <button type="button" class="chip" id="tryMsBtn">{t.tryMsBtn}</button>
+          <button type="button" class="chip" id="tryIsoBtn">{t.tryIsoBtn}</button>
+        </div>
+
+        <div class="ts-naive-toggle">
+          <span>{t.naiveModeLabel}</span>
+          <label><input type="radio" name="naiveMode" value="local" checked /> {t.naiveLocal}</label>
+          <label><input type="radio" name="naiveMode" value="utc" /> {t.naiveUtc}</label>
+        </div>
+      </div>
+
+      <div class="ts-picker-row">
+        <label for="tsDatePicker">{t.datePickerHeading}</label>
+        <input id="tsDatePicker" type="datetime-local" step="1" class="ts-date-input" />
+        <span class="ts-picker-hint">{t.datePickerHint}</span>
+      </div>
+
+      <div id="tsErrorBox" class="ts-error" hidden></div>
+      <div id="tsResultTable" class="ts-results"></div>
+    </section>
+
+    <aside class="ts-side">
+      <section class="ts-panel">
+        <h2 class="ts-side-title">{t.codeHeading}</h2>
+        <p class="ts-side-sub">{t.codeSub}</p>
+        <div class="ts-code-list">
+          {codeSnippets.map((item) => (
+            <div class="ts-code-item">
+              <div class="ts-code-item-head">
+                <span>{item.lang}</span>
+                <button type="button" class="ts-link-btn ts-copy-snippet" data-copy={item.code}>
+                  {t.copyBtn}
+                </button>
+              </div>
+              <code>{item.code}</code>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="ts-panel">
+        <h2 class="ts-side-title">{t.cheatSheetHeading}</h2>
+        <table class="ts-cheat-table">
+          <tbody>
+            {t.cheatSheetRows.map((r) => (
+              <tr>
+                <td><strong>{r.digits}</strong></td>
+                <td>{r.unit}</td>
+                <td><code>{r.example}</code></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </aside>
+  </div>
+
+  <div class="callout">
+    <h3>{t.geoSummaryHeading}</h3>
+    <p>{t.geoSummaryBody}</p>
+  </div>
+
+  <section class="faq">
+    <h2>{t.faqHeading}</h2>
+    {t.faq.map((item) => (
+      <details>
+        <summary>{item.question} <span>+</span></summary>
+        <p>{item.answer}</p>
+      </details>
+    ))}
+  </section>
+
+  {relatedTools.length > 0 && (
+    <section class="related-section">
+      <h2>{t.relatedHeading}</h2>
+      <div class="related-grid">
+        {relatedTools.map((tool) => (
+          <a class="related-card" href={getLocalizedPath(tool.path, locale)}>
+            <strong>{tool[locale].name}</strong>
+            <span>{tool[locale].description}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <Subscribe locale={locale} />
+</div>
+
+<script>
+  import { parseFlexibleTimestamp, buildTimestampBreakdown } from '../lib/timestamp.ts';
+
+  const root = document.getElementById('tsAppConfig');
+  const cfg = root ? JSON.parse(root.textContent || '{}') : {};
+  const locale = cfg.locale === 'zh' ? 'zh' : 'en';
+  const copyLabel = cfg.copyBtn || 'Copy';
+  const copiedLabel = cfg.copiedBtn || 'Copied!';
+  const pauseLabel = cfg.pauseBtn || 'Pause';
+  const resumeLabel = cfg.resumeBtn || 'Resume';
+  const unitLabels = cfg.units || {};
+  const errorLabels = cfg.errors || {};
+  const rowLabels = cfg.rows || {};
+
+  const liveSecEl = document.getElementById('liveUnixSec');
+  const liveMsEl = document.getElementById('liveUnixMs');
+  const pauseBtn = document.getElementById('tsPauseBtn');
+  const copyLiveSecBtn = document.getElementById('copyLiveSecBtn');
+  const copyLiveMsBtn = document.getElementById('copyLiveMsBtn');
+  const inputEl = document.getElementById('tsSmartInput') as HTMLInputElement | null;
+  const pickerEl = document.getElementById('tsDatePicker') as HTMLInputElement | null;
+  const unitBadgeEl = document.getElementById('tsUnitBadge');
+  const errorBoxEl = document.getElementById('tsErrorBox');
+  const tableEl = document.getElementById('tsResultTable');
+  const nowBtn = document.getElementById('tsNowBtn');
+  const tryMsBtn = document.getElementById('tryMsBtn');
+  const tryIsoBtn = document.getElementById('tryIsoBtn');
+
+  let clockPaused = false;
+  let currentMs = Date.now();
+
+  function getNaiveMode(): 'local' | 'utc' {
+    const checked = document.querySelector<HTMLInputElement>('input[name="naiveMode"]:checked');
+    return checked?.value === 'utc' ? 'utc' : 'local';
+  }
+
+  function updateClock() {
+    if (clockPaused) return;
+    const now = Date.now();
+    if (liveSecEl) liveSecEl.textContent = String(Math.floor(now / 1000));
+    if (liveMsEl) liveMsEl.textContent = String(now);
+  }
+
+  function copyWithFeedback(text: string, btn: HTMLElement | null) {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    if (!btn) return;
+    const prev = btn.textContent;
+    btn.textContent = copiedLabel;
+    setTimeout(() => {
+      btn.textContent = prev;
+    }, 1000);
+  }
+
+  function syncPickerFromMs(ms: number) {
+    if (!pickerEl) return;
+    const d = new Date(ms);
+    if (Number.isNaN(d.getTime())) return;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const isUtc = getNaiveMode() === 'utc';
+    const year = isUtc ? d.getUTCFullYear() : d.getFullYear();
+    const month = (isUtc ? d.getUTCMonth() : d.getMonth()) + 1;
+    const day = isUtc ? d.getUTCDate() : d.getDate();
+    const hours = isUtc ? d.getUTCHours() : d.getHours();
+    const minutes = isUtc ? d.getUTCMinutes() : d.getMinutes();
+    const seconds = isUtc ? d.getUTCSeconds() : d.getSeconds();
+    pickerEl.value = `${year}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  }
+
+  function formatLocalBrowser(ms: number): string {
+    const d = new Date(ms);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const tzOffsetMin = -d.getTimezoneOffset();
+    const sign = tzOffsetMin >= 0 ? '+' : '-';
+    const abs = Math.abs(tzOffsetMin);
+    const offStr = `UTC${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} (${offStr})`;
+  }
+
+  function escapeHtml(s: string): string {
+    return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+  }
+
+  function renderFromInput(syncPicker = true) {
+    if (!inputEl || !tableEl || !errorBoxEl || !unitBadgeEl) return;
+    const res = parseFlexibleTimestamp(inputEl.value, getNaiveMode());
+    if (!res.ok) {
+      unitBadgeEl.textContent = unitLabels.invalid || 'Invalid';
+      errorBoxEl.textContent = errorLabels[res.error] || 'Invalid input';
+      errorBoxEl.hidden = false;
+      tableEl.innerHTML = '';
+      return;
+    }
+
+    errorBoxEl.hidden = true;
+    currentMs = res.ms;
+    unitBadgeEl.textContent = unitLabels[res.unit] || res.unit;
+    if (syncPicker) syncPickerFromMs(res.ms);
+
+    const b = buildTimestampBreakdown(res.ms, Date.now(), locale);
+    const metaValue =
+      locale === 'zh'
+        ? `第 ${b.dayOfYear} 天 · ISO 第 ${b.isoWeek} 周`
+        : `Day ${b.dayOfYear} of year · ISO Week ${b.isoWeek}`;
+
+    const rows: [string, string][] = [
+      [rowLabels.unixSeconds || 'Unix (seconds)', String(b.unixSeconds)],
+      [rowLabels.unixMilliseconds || 'Unix (milliseconds)', String(b.unixMilliseconds)],
+      [rowLabels.unixMicroseconds || 'Unix (microseconds)', b.unixMicroseconds],
+      [rowLabels.unixNanoseconds || 'Unix (nanoseconds)', b.unixNanoseconds],
+      [rowLabels.isoUtc || 'ISO 8601 (UTC)', b.isoUtc],
+      [rowLabels.localBrowser || 'Local Time', formatLocalBrowser(res.ms)],
+      [rowLabels.utc || 'UTC', b.utcFormatted],
+      [rowLabels.shanghai || 'Asia/Shanghai', b.shanghaiFormatted],
+      [rowLabels.newYork || 'America/New_York', b.newYorkFormatted],
+      [rowLabels.london || 'Europe/London', b.londonFormatted],
+      [rowLabels.tokyo || 'Asia/Tokyo', b.tokyoFormatted],
+      [rowLabels.rfc2822 || 'RFC 2822', b.rfc2822],
+      [rowLabels.relative || 'Relative', b.relative],
+      [rowLabels.meta || 'Calendar', metaValue],
+    ];
+
+    tableEl.innerHTML = rows
+      .map(
+        ([label, value]) =>
+          `<div class="ts-res-row">` +
+          `<span class="ts-res-label">${escapeHtml(label)}</span>` +
+          `<div class="ts-res-val-wrap">` +
+          `<code class="ts-res-val">${escapeHtml(value)}</code>` +
+          `<button type="button" class="ts-link-btn ts-copy-val" data-copy="${escapeHtml(value)}">${escapeHtml(copyLabel)}</button>` +
+          `</div></div>`
+      )
+      .join('');
+  }
+
+  tableEl?.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement)?.closest<HTMLElement>('.ts-copy-val');
+    if (target) copyWithFeedback(target.dataset.copy || '', target);
+  });
+
+  document.querySelectorAll<HTMLElement>('.ts-copy-snippet').forEach((btn) => {
+    btn.addEventListener('click', () => copyWithFeedback(btn.dataset.copy || '', btn));
+  });
+
+  pauseBtn?.addEventListener('click', () => {
+    clockPaused = !clockPaused;
+    pauseBtn.textContent = clockPaused ? resumeLabel : pauseLabel;
+  });
+  copyLiveSecBtn?.addEventListener('click', () => copyWithFeedback(liveSecEl?.textContent || '', copyLiveSecBtn));
+  copyLiveMsBtn?.addEventListener('click', () => copyWithFeedback(liveMsEl?.textContent || '', copyLiveMsBtn));
+
+  nowBtn?.addEventListener('click', () => {
+    if (!inputEl) return;
+    inputEl.value = String(Math.floor(Date.now() / 1000));
+    renderFromInput(true);
+  });
+
+  tryMsBtn?.addEventListener('click', () => {
+    if (!inputEl) return;
+    inputEl.value = String(Date.now());
+    renderFromInput(true);
+  });
+
+  tryIsoBtn?.addEventListener('click', () => {
+    if (!inputEl) return;
+    inputEl.value = new Date().toISOString();
+    renderFromInput(true);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-shift]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!inputEl) return;
+      const deltaSec = Number(btn.dataset.shift || 0);
+      const nextSec = Math.floor(currentMs / 1000) + deltaSec;
+      inputEl.value = String(nextSec);
+      renderFromInput(true);
+    });
+  });
+
+  document.querySelectorAll<HTMLInputElement>('input[name="naiveMode"]').forEach((radio) => {
+    radio.addEventListener('change', () => renderFromInput(true));
+  });
+
+  inputEl?.addEventListener('input', () => renderFromInput(true));
+
+  pickerEl?.addEventListener('input', () => {
+    if (!pickerEl || !inputEl || !pickerEl.value) return;
+    const parsed = parseFlexibleTimestamp(pickerEl.value, getNaiveMode());
+    if (parsed.ok) {
+      inputEl.value = String(Math.floor(parsed.ms / 1000));
+      renderFromInput(false);
+    }
+  });
+
+  updateClock();
+  setInterval(updateClock, 1000);
+  if (inputEl) {
+    inputEl.value = String(Math.floor(Date.now() / 1000));
+    renderFromInput(true);
+  }
+</script>
+
+<script
+  id="tsAppConfig"
+  type="application/json"
+  set:html={JSON.stringify({
+    locale,
+    copyBtn: t.copyBtn,
+    copiedBtn: t.copiedBtn,
+    pauseBtn: t.pauseBtn,
+    resumeBtn: t.resumeBtn,
+    units: t.units,
+    errors: t.errors,
+    rows: t.rows,
+  })}
+/>
+
+<style>
+.ts-hero{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  flex-wrap:wrap;gap:20px;margin-bottom:24px;
+}
+.ts-hero-copy{flex:1 1 480px;max-width:640px}
+.ts-clock-card{
+  flex:0 1 300px;min-width:260px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;
+}
+.ts-clock-head,.ts-clock-sub{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;color:var(--muted);
+}
+.ts-clock-main{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin:8px 0 6px;
+}
+.ts-clock-num{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+}
+.ts-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.ts-mini-btn{
+  border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;
+  background:var(--brand-soft);color:var(--brand);cursor:pointer;font-family:inherit;
+}
+.ts-mini-btn:hover{filter:brightness(.96)}
+.ts-link-btn{
+  border:0;background:transparent;color:var(--brand);font-size:13px;
+  font-weight:700;cursor:pointer;padding:2px 4px;font-family:inherit;
+}
+.ts-link-btn:hover{text-decoration:underline}
+
+.ts-workbench{
+  display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
+  gap:20px;align-items:start;
+}
+@media(max-width:860px){.ts-workbench{grid-template-columns:1fr}}
+.ts-panel{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px;
+}
+.ts-side{display:flex;flex-direction:column;gap:18px}
+.ts-field-head{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin-bottom:10px;flex-wrap:wrap;
+}
+.ts-field-head label{font-weight:700;font-size:15px}
+.ts-unit-badge{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;
+  background:var(--brand-soft);color:var(--brand);
+}
+.ts-input-row{display:flex;gap:10px}
+.ts-text-input{
+  flex:1;min-width:0;padding:11px 14px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;outline:none;
+}
+.ts-text-input:focus{border-color:var(--brand)}
+.ts-controls-row{
+  display:flex;flex-direction:column;gap:10px;margin-top:12px;
+}
+.ts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ts-naive-toggle{
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+  font-size:13px;color:var(--muted);
+}
+.ts-naive-toggle label{display:inline-flex;align-items:center;gap:5px;color:var(--ink);cursor:pointer}
+.ts-picker-row{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:13.5px;
+}
+.ts-picker-row label{font-weight:700}
+.ts-date-input{
+  padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--bg);color:var(--ink);font-family:inherit;font-size:13.5px;
+}
+.ts-picker-hint{font-size:12.5px;color:var(--muted)}
+.ts-error{
+  margin-top:14px;padding:12px 14px;border-radius:12px;
+  background:rgba(220,38,38,.09);color:#dc2626;font-size:14px;font-weight:600;
+}
+.ts-results{
+  margin-top:16px;border:1px solid var(--line);border-radius:14px;
+  background:var(--bg);overflow:hidden;
+}
+.ts-results:empty{display:none}
+:global(.ts-res-row){
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;
+}
+:global(.ts-res-row:last-child){border-bottom:0}
+:global(.ts-res-label){color:var(--muted);flex-shrink:0}
+:global(.ts-res-val-wrap){display:flex;align-items:center;gap:8px;min-width:0}
+:global(.ts-res-val){
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-weight:700;color:var(--ink);overflow-x:auto;white-space:nowrap;
+}
+@media(max-width:560px){
+  :global(.ts-res-row){flex-direction:column;align-items:flex-start;gap:4px}
+}
+.ts-side-title{margin:0 0 4px;font-size:17px}
+.ts-side-sub{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
+.ts-code-list{display:flex;flex-direction:column;gap:10px}
+.ts-code-item{
+  padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);
+}
+.ts-code-item-head{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;
+}
+.ts-code-item code{
+  display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12.5px;color:var(--ink);overflow-x:auto;white-space:nowrap;
+}
+.ts-cheat-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.ts-cheat-table td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.ts-cheat-table tr:last-child td{border-bottom:0}
+.ts-cheat-table code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted);
+}
+</style>
+</Layout>

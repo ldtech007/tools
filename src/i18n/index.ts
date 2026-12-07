@@ -160,7 +160,7 @@ export const COPY: Record<Locale, SiteCopy> = {
     home: {
       title: 'Free Online Tools That Run in Your Browser — ldtiger Tools',
       description:
-        'Small, free online tools that run entirely in your browser — no uploads, no sign-up, no installs. Start with the subtitle converter for SRT, VTT and ASS files.',
+        'Small, free online tools that run entirely in your browser — no uploads, no sign-up, no installs. Convert subtitles (SRT/VTT/ASS), convert Unix timestamps, and more.',
       pill: 'Free · No sign-up · Nothing uploaded',
       h1: 'Small tools, done in your browser',
       dek: 'Every tool here runs on this page with JavaScript. Your files are never uploaded to a server, so they are safe for private and unreleased work — and there is nothing to install.',
@@ -348,7 +348,7 @@ and converting to VTT or ASS.
     home: {
       title: '免费好用的浏览器在线工具 — ldtiger 工具箱',
       description:
-        '免费、轻巧的在线小工具，全程在浏览器本地运行——无需上传文件、免注册、免安装。支持 SRT、VTT、ASS 字幕格式转换与时间轴微调。',
+        '免费、轻巧的在线小工具，全程在浏览器本地运行——无需上传文件、免注册、免安装。支持 SRT/VTT/ASS 字幕转换与合并、Unix 时间戳转换等常用工具。',
       pill: '免费 · 免登录 · 文件不上传',
       h1: '打开浏览器就能用的小工具',
       dek: '这里的所有工具都在你的浏览器本地运行，文件绝不会上传到服务器。无论是未公开的视频素材还是私人文件，都能放心处理，而且打开即用，无需安装任何软件。',
