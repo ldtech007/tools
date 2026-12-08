@@ -36,13 +36,113 @@ export interface TimestampBreakdown {
 // JavaScript Date valid range is ±8.64e15 ms (~±271,821 years)
 const MAX_DATE_MS = 8.64e15;
 
+export const POPULAR_TIMEZONES = [
+  'UTC',
+  'Asia/Shanghai',
+  'Asia/Tokyo',
+  'Asia/Singapore',
+  'Asia/Hong_Kong',
+  'Asia/Seoul',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'Australia/Sydney',
+] as const;
+
+export type BatchOutputFormat = 'datetime' | 'iso' | 'seconds' | 'milliseconds';
+
+export interface BatchConvertItem {
+  lineNumber: number;
+  input: string;
+  ok: boolean;
+  unit?: DetectedUnit;
+  output: string;
+  error?: 'empty' | 'invalid' | 'out_of_range';
+  ms?: number;
+}
+
+function getZoneParts(ms: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(ms));
+
+  const getNum = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0');
+  const getStr = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return {
+    year: getNum('year'),
+    month: getNum('month'),
+    day: getNum('day'),
+    hour: getNum('hour'),
+    minute: getNum('minute'),
+    second: getNum('second'),
+    yearStr: getStr('year'),
+    monthStr: getStr('month'),
+    dayStr: getStr('day'),
+    hourStr: getStr('hour'),
+    minuteStr: getStr('minute'),
+    secondStr: getStr('second'),
+  };
+}
+
+/**
+ * Convert wall-clock date/time in an arbitrary IANA timezone to UTC epoch ms.
+ * Uses 2-pass convergence to handle timezone offsets and DST transitions.
+ */
+export function zonedWallTimeToMs(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  fracMs: number,
+  timeZone: string
+): number | null {
+  try {
+    const targetUtcGuess = Date.UTC(year, month - 1, day, hour, minute, second, fracMs);
+    let ms = targetUtcGuess;
+
+    for (let i = 0; i < 2; i++) {
+      const p = getZoneParts(ms, timeZone);
+      const renderedAsUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, fracMs);
+      const diff = targetUtcGuess - renderedAsUtc;
+      if (diff === 0) break;
+      ms += diff;
+    }
+
+    const verify = getZoneParts(ms, timeZone);
+    if (
+      verify.year !== year ||
+      verify.month !== month ||
+      verify.day !== day
+    ) {
+      return null;
+    }
+    return ms;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Parse a Unix timestamp (10/13/16/19 digits, negative or decimal supported)
  * or a human-readable date string (ISO 8601, YYYY-MM-DD HH:mm:ss, RFC 2822).
+ * `naiveZone` accepts `'local'`, `'utc'`, or any IANA timezone name.
  */
 export function parseFlexibleTimestamp(
   raw: string,
-  naiveMode: 'local' | 'utc' = 'local'
+  naiveZone: string = 'local'
 ): ParseResult {
   const s = raw.trim();
   if (!s) return { ok: false, error: 'empty' };
@@ -102,20 +202,35 @@ export function parseFlexibleTimestamp(
       return { ok: false, error: 'invalid' };
     }
 
-    const d =
-      naiveMode === 'utc'
-        ? new Date(Date.UTC(year, month - 1, day, hour, minute, second, frac))
-        : new Date(year, month - 1, day, hour, minute, second, frac);
-
-    // Reject rolled-over invalid dates like 2026-02-30
-    const checkYear = naiveMode === 'utc' ? d.getUTCFullYear() : d.getFullYear();
-    const checkMonth = (naiveMode === 'utc' ? d.getUTCMonth() : d.getMonth()) + 1;
-    const checkDay = naiveMode === 'utc' ? d.getUTCDate() : d.getDate();
-    if (checkYear !== year || checkMonth !== month || checkDay !== day) {
-      return { ok: false, error: 'invalid' };
+    if (naiveZone === 'utc' || naiveZone === 'UTC') {
+      const d = new Date(Date.UTC(year, month - 1, day, hour, minute, second, frac));
+      if (
+        d.getUTCFullYear() !== year ||
+        d.getUTCMonth() + 1 !== month ||
+        d.getUTCDate() !== day
+      ) {
+        return { ok: false, error: 'invalid' };
+      }
+      return { ok: true, ms: d.getTime(), unit: 'date' };
     }
 
-    return { ok: true, ms: d.getTime(), unit: 'date' };
+    if (naiveZone === 'local') {
+      const d = new Date(year, month - 1, day, hour, minute, second, frac);
+      if (
+        d.getFullYear() !== year ||
+        d.getMonth() + 1 !== month ||
+        d.getDate() !== day
+      ) {
+        return { ok: false, error: 'invalid' };
+      }
+      return { ok: true, ms: d.getTime(), unit: 'date' };
+    }
+
+    const zonedMs = zonedWallTimeToMs(year, month, day, hour, minute, second, frac, naiveZone);
+    if (zonedMs === null) {
+      return { ok: false, error: 'invalid' };
+    }
+    return { ok: true, ms: zonedMs, unit: 'date' };
   }
 
   // 3. Explicit ISO 8601 / RFC 2822 / browser-parseable strings
@@ -128,23 +243,138 @@ export function parseFlexibleTimestamp(
 }
 
 /**
- * Format a timestamp in an IANA timezone as "YYYY-MM-DD HH:mm:ss".
+ * Format a timestamp in an IANA timezone (or `'local'`) as "YYYY-MM-DD HH:mm:ss".
  */
 export function formatInTimezone(ms: number, timeZone: string): string {
-  const d = new Date(ms);
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(d);
+  if (timeZone === 'local') {
+    const d = new Date(ms);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  const p = getZoneParts(ms, timeZone);
+  return `${p.yearStr}-${p.monthStr}-${p.dayStr} ${p.hourStr}:${p.minuteStr}:${p.secondStr}`;
+}
 
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`;
+/**
+ * Format a timestamp as "YYYY-MM-DDTHH:mm:ss" for <input type="datetime-local">.
+ */
+export function formatDateTimeLocalValue(ms: number, timeZone: string): string {
+  return formatInTimezone(ms, timeZone).replace(' ', 'T');
+}
+
+/**
+ * Return UTC offset label such as "UTC+08:00" or "UTC-05:00" for a given timezone at `ms`.
+ */
+export function getTimezoneOffsetLabel(timeZone: string, ms: number = Date.now()): string {
+  let offsetMin: number;
+  if (timeZone === 'local') {
+    offsetMin = -new Date(ms).getTimezoneOffset();
+  } else if (timeZone === 'UTC' || timeZone === 'utc') {
+    offsetMin = 0;
+  } else {
+    const p = getZoneParts(ms, timeZone);
+    const zonedAsUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const baseSecMs = Math.floor(ms / 1000) * 1000;
+    offsetMin = Math.round((zonedAsUtc - baseSecMs) / 60000);
+  }
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  const hh = String(Math.floor(abs / 60)).padStart(2, '0');
+  const mm = String(abs % 60).padStart(2, '0');
+  return `UTC${sign}${hh}:${mm}`;
+}
+
+/**
+ * Return supported IANA timezones with popular ones pinned first.
+ */
+export function getAvailableTimezones(): string[] {
+  const intlWithSupported = Intl as unknown as {
+    supportedValuesOf?: (key: string) => string[];
+  };
+  const all =
+    typeof intlWithSupported.supportedValuesOf === 'function'
+      ? intlWithSupported.supportedValuesOf('timeZone')
+      : [...POPULAR_TIMEZONES];
+
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  for (const tz of POPULAR_TIMEZONES) {
+    if (!seen.has(tz)) {
+      seen.add(tz);
+      ordered.push(tz);
+    }
+  }
+  for (const tz of all) {
+    if (!seen.has(tz)) {
+      seen.add(tz);
+      ordered.push(tz);
+    }
+  }
+  return ordered;
+}
+
+/**
+ * Batch-convert multi-line timestamps or date strings.
+ */
+export function convertTimestampBatch(
+  rawText: string,
+  options: {
+    naiveZone?: string;
+    targetZone?: string;
+    outputFormat?: BatchOutputFormat;
+  } = {}
+): BatchConvertItem[] {
+  const naiveZone = options.naiveZone ?? 'local';
+  const targetZone = options.targetZone ?? naiveZone;
+  const outputFormat = options.outputFormat ?? 'datetime';
+
+  const lines = rawText.split(/\r?\n/);
+  const results: BatchConvertItem[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) continue;
+
+    const parsed = parseFlexibleTimestamp(trimmed, naiveZone);
+    if (!parsed.ok) {
+      results.push({
+        lineNumber: i + 1,
+        input: trimmed,
+        ok: false,
+        output: '',
+        error: parsed.error,
+      });
+      continue;
+    }
+
+    let output: string;
+    switch (outputFormat) {
+      case 'iso':
+        output = new Date(parsed.ms).toISOString();
+        break;
+      case 'seconds':
+        output = String(Math.floor(parsed.ms / 1000));
+        break;
+      case 'milliseconds':
+        output = String(Math.trunc(parsed.ms));
+        break;
+      case 'datetime':
+      default:
+        output = formatInTimezone(parsed.ms, targetZone);
+        break;
+    }
+
+    results.push({
+      lineNumber: i + 1,
+      input: trimmed,
+      ok: true,
+      unit: parsed.unit,
+      output,
+      ms: parsed.ms,
+    });
+  }
+
+  return results;
 }
 
 /**

@@ -23,6 +23,32 @@ export interface TimestampCopy {
   naiveUtc: string;
   tryMsBtn: string;
   tryIsoBtn: string;
+  singleTab: string;
+  batchTab: string;
+  timezoneLabel: string;
+  localZoneOption: string;
+  popularZonesGroup: string;
+  allZonesGroup: string;
+  primaryHeading: string;
+  secondaryHeading: string;
+  selectedZoneRow: string;
+  batchInputLabel: string;
+  batchPlaceholder: string;
+  batchSampleBtn: string;
+  batchClearBtn: string;
+  batchFormatLabel: string;
+  batchFormats: {
+    datetime: string;
+    iso: string;
+    seconds: string;
+    milliseconds: string;
+  };
+  batchCopyAllBtn: string;
+  batchExportCsvBtn: string;
+  batchColInput: string;
+  batchColUnit: string;
+  batchColOutput: string;
+  batchEmptyHint: string;
   units: {
     seconds: string;
     milliseconds: string;
@@ -90,6 +116,32 @@ export const TIMESTAMP_COPY: Record<Locale, TimestampCopy> = {
     naiveUtc: 'UTC',
     tryMsBtn: '13-digit ms',
     tryIsoBtn: 'ISO 8601',
+    singleTab: 'Single Converter',
+    batchTab: 'Batch Converter',
+    timezoneLabel: 'Timezone',
+    localZoneOption: 'Browser Local',
+    popularZonesGroup: 'Common Timezones',
+    allZonesGroup: 'All IANA Timezones',
+    primaryHeading: 'Key Results',
+    secondaryHeading: 'More Formats & World Clocks',
+    selectedZoneRow: 'Selected Timezone',
+    batchInputLabel: 'Paste multiple timestamps or dates (one per line)',
+    batchPlaceholder: '1733580000\n1733580000123\n2026-12-08 10:00:00\n2026-12-08T02:00:00Z',
+    batchSampleBtn: 'Load sample',
+    batchClearBtn: 'Clear',
+    batchFormatLabel: 'Output format',
+    batchFormats: {
+      datetime: 'YYYY-MM-DD HH:mm:ss',
+      iso: 'ISO 8601 (UTC)',
+      seconds: 'Unix (seconds)',
+      milliseconds: 'Unix (milliseconds)',
+    },
+    batchCopyAllBtn: 'Copy all outputs',
+    batchExportCsvBtn: 'Download CSV',
+    batchColInput: 'Input',
+    batchColUnit: 'Detected',
+    batchColOutput: 'Converted',
+    batchEmptyHint: 'Enter one timestamp or date per line above to see batch results.',
     units: {
       seconds: 'Seconds (10 digits)',
       milliseconds: 'Milliseconds (13 digits)',
@@ -182,6 +234,32 @@ export const TIMESTAMP_COPY: Record<Locale, TimestampCopy> = {
     naiveUtc: 'UTC',
     tryMsBtn: '13位毫秒示例',
     tryIsoBtn: 'ISO 8601 示例',
+    singleTab: '单条转换',
+    batchTab: '批量转换',
+    timezoneLabel: '目标时区',
+    localZoneOption: '浏览器本地时区',
+    popularZonesGroup: '常用时区',
+    allZonesGroup: '全部 IANA 时区',
+    primaryHeading: '核心转换结果',
+    secondaryHeading: '更多格式与世界时区对照',
+    selectedZoneRow: '当前所选时区',
+    batchInputLabel: '输入多行时间戳或日期字符串（每行一条）',
+    batchPlaceholder: '1733580000\n1733580000123\n2026-12-08 10:00:00\n2026-12-08T02:00:00Z',
+    batchSampleBtn: '填入示例',
+    batchClearBtn: '清空',
+    batchFormatLabel: '输出格式',
+    batchFormats: {
+      datetime: 'YYYY-MM-DD HH:mm:ss',
+      iso: 'ISO 8601 (UTC)',
+      seconds: 'Unix 时间戳（秒）',
+      milliseconds: 'Unix 时间戳（毫秒）',
+    },
+    batchCopyAllBtn: '复制全部结果',
+    batchExportCsvBtn: '导出 CSV',
+    batchColInput: '输入内容',
+    batchColUnit: '识别类型',
+    batchColOutput: '转换结果',
+    batchEmptyHint: '在上方输入多行时间戳或日期，每行一条即可实时批量转换。',
     units: {
       seconds: '秒（10 位）',
       milliseconds: '毫秒（13 位）',

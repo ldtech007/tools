@@ -42,7 +42,8 @@ const jsonLd = [
     featureList: [
       'Auto-detect 10/13/16/19-digit Unix timestamps',
       'Convert ISO 8601 and human-readable dates to Unix epoch',
-      'Multi-timezone live comparison (UTC, Shanghai, New York, London, Tokyo)',
+      'Arbitrary IANA timezone selection with UTC offset display',
+      'Multi-line batch timestamp & date conversion with CSV export',
       '100% client-side execution with zero server uploads',
     ],
   },
@@ -111,87 +112,168 @@ const jsonLd = [
     </div>
   </div>
 
-  <div class="ts-workbench">
-    <section class="ts-panel ts-main-panel">
-      <div class="ts-field-head">
-        <label for="tsSmartInput">{t.inputLabel}</label>
-        <span id="tsUnitBadge" class="ts-unit-badge">{t.units.seconds}</span>
+  <section class="ts-panel ts-workbench-full">
+    <div class="ts-bar">
+      <div class="ts-tablist" role="tablist" aria-label={locale === 'zh' ? '转换模式' : 'Converter mode'}>
+        <button
+          type="button"
+          id="tabSingle"
+          class="ts-tab"
+          role="tab"
+          aria-selected="true"
+        >
+          {t.singleTab}
+        </button>
+        <button
+          type="button"
+          id="tabBatch"
+          class="ts-tab"
+          role="tab"
+          aria-selected="false"
+        >
+          {t.batchTab}
+        </button>
       </div>
 
-      <div class="ts-input-row">
-        <input
-          id="tsSmartInput"
-          type="text"
-          class="ts-text-input"
-          placeholder={t.inputPlaceholder}
-          autocomplete="off"
+      <div class="ts-tz-control">
+        <label for="tsTimezoneSelect">{t.timezoneLabel}</label>
+        <select id="tsTimezoneSelect" class="ts-select">
+          <option value="local">{t.localZoneOption}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Single Converter Panel -->
+    <div id="tsPanelSingle" role="tabpanel" aria-labelledby="tabSingle">
+      <div class="ts-panel-inner">
+        <div class="ts-field-head">
+          <label for="tsSmartInput">{t.inputLabel}</label>
+          <span id="tsUnitBadge" class="ts-unit-badge">{t.units.seconds}</span>
+        </div>
+
+        <div class="ts-input-row">
+          <input
+            id="tsSmartInput"
+            type="text"
+            class="ts-text-input"
+            placeholder={t.inputPlaceholder}
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="tsNowBtn" class="btn btn-ghost">{t.nowBtn}</button>
+        </div>
+
+        <div class="ts-toolbar-row">
+          <div class="ts-chips">
+            <button type="button" class="chip" data-shift="-86400">-1d</button>
+            <button type="button" class="chip" data-shift="-3600">-1h</button>
+            <button type="button" class="chip" data-shift="3600">+1h</button>
+            <button type="button" class="chip" data-shift="86400">+1d</button>
+            <button type="button" class="chip" data-shift="604800">+7d</button>
+            <button type="button" class="chip" id="tryMsBtn">{t.tryMsBtn}</button>
+            <button type="button" class="chip" id="tryIsoBtn">{t.tryIsoBtn}</button>
+          </div>
+
+          <div class="ts-picker-inline">
+            <label for="tsDatePicker">{t.datePickerHeading}</label>
+            <input id="tsDatePicker" type="datetime-local" step="1" class="ts-date-input" />
+          </div>
+        </div>
+
+        <div id="tsErrorBox" class="ts-error" hidden></div>
+
+        <div id="tsResultsWrap" class="ts-results-wrap">
+          <div class="ts-section-label">{t.primaryHeading}</div>
+          <div id="tsPrimaryGrid" class="ts-primary-grid"></div>
+
+          <div class="ts-section-label" style="margin-top:18px">{t.secondaryHeading}</div>
+          <div id="tsSecondaryGrid" class="ts-secondary-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Converter Panel -->
+    <div id="tsPanelBatch" role="tabpanel" aria-labelledby="tabBatch" hidden>
+      <div class="ts-panel-inner">
+        <div class="ts-field-head">
+          <label for="tsBatchInput">{t.batchInputLabel}</label>
+          <div class="ts-batch-head-actions">
+            <button type="button" id="tsBatchSampleBtn" class="ts-link-btn">{t.batchSampleBtn}</button>
+            <button type="button" id="tsBatchClearBtn" class="ts-link-btn">{t.batchClearBtn}</button>
+          </div>
+        </div>
+
+        <textarea
+          id="tsBatchInput"
+          class="ts-batch-textarea"
+          rows="6"
+          placeholder={t.batchPlaceholder}
           spellcheck="false"
-        />
-        <button type="button" id="tsNowBtn" class="btn btn-ghost">{t.nowBtn}</button>
-      </div>
+        ></textarea>
 
-      <div class="ts-controls-row">
-        <div class="ts-chips">
-          <button type="button" class="chip" data-shift="-86400">-1d</button>
-          <button type="button" class="chip" data-shift="-3600">-1h</button>
-          <button type="button" class="chip" data-shift="3600">+1h</button>
-          <button type="button" class="chip" data-shift="86400">+1d</button>
-          <button type="button" class="chip" data-shift="604800">+7d</button>
-          <button type="button" class="chip" id="tryMsBtn">{t.tryMsBtn}</button>
-          <button type="button" class="chip" id="tryIsoBtn">{t.tryIsoBtn}</button>
+        <div class="ts-batch-controls">
+          <div class="ts-tz-control">
+            <label for="tsBatchFormat">{t.batchFormatLabel}</label>
+            <select id="tsBatchFormat" class="ts-select">
+              <option value="datetime">{t.batchFormats.datetime}</option>
+              <option value="iso">{t.batchFormats.iso}</option>
+              <option value="seconds">{t.batchFormats.seconds}</option>
+              <option value="milliseconds">{t.batchFormats.milliseconds}</option>
+            </select>
+          </div>
+
+          <div class="ts-batch-actions">
+            <span id="tsBatchSummary" class="ts-batch-summary"></span>
+            <button type="button" id="tsBatchCopyAllBtn" class="btn btn-ghost ts-btn-sm" disabled>
+              {t.batchCopyAllBtn}
+            </button>
+            <button type="button" id="tsBatchCsvBtn" class="btn btn-grad ts-btn-sm" disabled>
+              {t.batchExportCsvBtn}
+            </button>
+          </div>
         </div>
 
-        <div class="ts-naive-toggle">
-          <span>{t.naiveModeLabel}</span>
-          <label><input type="radio" name="naiveMode" value="local" checked /> {t.naiveLocal}</label>
-          <label><input type="radio" name="naiveMode" value="utc" /> {t.naiveUtc}</label>
+        <div id="tsBatchResults" class="ts-batch-results">
+          <p class="ts-batch-empty">{t.batchEmptyHint}</p>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="ts-picker-row">
-        <label for="tsDatePicker">{t.datePickerHeading}</label>
-        <input id="tsDatePicker" type="datetime-local" step="1" class="ts-date-input" />
-        <span class="ts-picker-hint">{t.datePickerHint}</span>
+  <!-- Reference Panels Below Workbench -->
+  <div class="ts-ref-grid">
+    <section class="ts-panel">
+      <h2 class="ts-side-title">{t.codeHeading}</h2>
+      <p class="ts-side-sub">{t.codeSub}</p>
+      <div class="ts-code-list">
+        {codeSnippets.map((item) => (
+          <div class="ts-code-item">
+            <div class="ts-code-item-head">
+              <span>{item.lang}</span>
+              <button type="button" class="ts-link-btn ts-copy-snippet" data-copy={item.code}>
+                {t.copyBtn}
+              </button>
+            </div>
+            <code>{item.code}</code>
+          </div>
+        ))}
       </div>
-
-      <div id="tsErrorBox" class="ts-error" hidden></div>
-      <div id="tsResultTable" class="ts-results"></div>
     </section>
 
-    <aside class="ts-side">
-      <section class="ts-panel">
-        <h2 class="ts-side-title">{t.codeHeading}</h2>
-        <p class="ts-side-sub">{t.codeSub}</p>
-        <div class="ts-code-list">
-          {codeSnippets.map((item) => (
-            <div class="ts-code-item">
-              <div class="ts-code-item-head">
-                <span>{item.lang}</span>
-                <button type="button" class="ts-link-btn ts-copy-snippet" data-copy={item.code}>
-                  {t.copyBtn}
-                </button>
-              </div>
-              <code>{item.code}</code>
-            </div>
+    <section class="ts-panel">
+      <h2 class="ts-side-title">{t.cheatSheetHeading}</h2>
+      <table class="ts-cheat-table">
+        <tbody>
+          {t.cheatSheetRows.map((r) => (
+            <tr>
+              <td><strong>{r.digits}</strong></td>
+              <td>{r.unit}</td>
+              <td><code>{r.example}</code></td>
+            </tr>
           ))}
-        </div>
-      </section>
-
-      <section class="ts-panel">
-        <h2 class="ts-side-title">{t.cheatSheetHeading}</h2>
-        <table class="ts-cheat-table">
-          <tbody>
-            {t.cheatSheetRows.map((r) => (
-              <tr>
-                <td><strong>{r.digits}</strong></td>
-                <td>{r.unit}</td>
-                <td><code>{r.example}</code></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </aside>
+        </tbody>
+      </table>
+    </section>
   </div>
 
   <div class="callout">
@@ -227,7 +309,17 @@ const jsonLd = [
 </div>
 
 <script>
-  import { parseFlexibleTimestamp, buildTimestampBreakdown } from '../lib/timestamp.ts';
+  import {
+    POPULAR_TIMEZONES,
+    parseFlexibleTimestamp,
+    buildTimestampBreakdown,
+    formatInTimezone,
+    formatDateTimeLocalValue,
+    getTimezoneOffsetLabel,
+    getAvailableTimezones,
+    convertTimestampBatch,
+    type BatchOutputFormat,
+  } from '../lib/timestamp.ts';
 
   const root = document.getElementById('tsAppConfig');
   const cfg = root ? JSON.parse(root.textContent || '{}') : {};
@@ -245,21 +337,94 @@ const jsonLd = [
   const pauseBtn = document.getElementById('tsPauseBtn');
   const copyLiveSecBtn = document.getElementById('copyLiveSecBtn');
   const copyLiveMsBtn = document.getElementById('copyLiveMsBtn');
+
+  const tabSingle = document.getElementById('tabSingle') as HTMLButtonElement | null;
+  const tabBatch = document.getElementById('tabBatch') as HTMLButtonElement | null;
+  const panelSingle = document.getElementById('tsPanelSingle');
+  const panelBatch = document.getElementById('tsPanelBatch');
+  const tzSelect = document.getElementById('tsTimezoneSelect') as HTMLSelectElement | null;
+
   const inputEl = document.getElementById('tsSmartInput') as HTMLInputElement | null;
   const pickerEl = document.getElementById('tsDatePicker') as HTMLInputElement | null;
   const unitBadgeEl = document.getElementById('tsUnitBadge');
   const errorBoxEl = document.getElementById('tsErrorBox');
-  const tableEl = document.getElementById('tsResultTable');
+  const resultsWrapEl = document.getElementById('tsResultsWrap');
+  const primaryGridEl = document.getElementById('tsPrimaryGrid');
+  const secondaryGridEl = document.getElementById('tsSecondaryGrid');
   const nowBtn = document.getElementById('tsNowBtn');
   const tryMsBtn = document.getElementById('tryMsBtn');
   const tryIsoBtn = document.getElementById('tryIsoBtn');
 
+  const batchInputEl = document.getElementById('tsBatchInput') as HTMLTextAreaElement | null;
+  const batchFormatEl = document.getElementById('tsBatchFormat') as HTMLSelectElement | null;
+  const batchSampleBtn = document.getElementById('tsBatchSampleBtn');
+  const batchClearBtn = document.getElementById('tsBatchClearBtn');
+  const batchSummaryEl = document.getElementById('tsBatchSummary');
+  const batchCopyAllBtn = document.getElementById('tsBatchCopyAllBtn') as HTMLButtonElement | null;
+  const batchCsvBtn = document.getElementById('tsBatchCsvBtn') as HTMLButtonElement | null;
+  const batchResultsEl = document.getElementById('tsBatchResults');
+
+  const TZ_STORAGE_KEY = 'ts-selected-tz';
   let clockPaused = false;
   let currentMs = Date.now();
+  let lastBatchValidOutputs: string[] = [];
+  let lastBatchCsvRows: string[][] = [];
 
-  function getNaiveMode(): 'local' | 'utc' {
-    const checked = document.querySelector<HTMLInputElement>('input[name="naiveMode"]:checked');
-    return checked?.value === 'utc' ? 'utc' : 'local';
+  function escapeHtml(s: string): string {
+    return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+  }
+
+  function getSelectedTimezone(): string {
+    return tzSelect?.value || 'local';
+  }
+
+  function populateTimezones() {
+    if (!tzSelect) return;
+    const now = Date.now();
+    const localOffset = getTimezoneOffsetLabel('local', now);
+    const localTzName = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const localLabel = localTzName
+      ? `${cfg.localZoneOption || 'Browser Local'} (${localTzName} · ${localOffset})`
+      : `${cfg.localZoneOption || 'Browser Local'} (${localOffset})`;
+
+    const allZones = getAvailableTimezones();
+    const popularSet = new Set<string>(POPULAR_TIMEZONES);
+
+    const optLocal = document.createElement('option');
+    optLocal.value = 'local';
+    optLocal.textContent = localLabel;
+
+    const grpPopular = document.createElement('optgroup');
+    grpPopular.label = cfg.popularZonesGroup || 'Common Timezones';
+
+    const grpAll = document.createElement('optgroup');
+    grpAll.label = cfg.allZonesGroup || 'All IANA Timezones';
+
+    for (const tz of allZones) {
+      const opt = document.createElement('option');
+      opt.value = tz;
+      if (popularSet.has(tz)) {
+        opt.textContent = `${tz} (${getTimezoneOffsetLabel(tz, now)})`;
+        grpPopular.appendChild(opt);
+      } else {
+        opt.textContent = tz;
+        grpAll.appendChild(opt);
+      }
+    }
+
+    tzSelect.innerHTML = '';
+    tzSelect.appendChild(optLocal);
+    tzSelect.appendChild(grpPopular);
+    if (grpAll.children.length > 0) {
+      tzSelect.appendChild(grpAll);
+    }
+
+    try {
+      const saved = localStorage.getItem(TZ_STORAGE_KEY);
+      if (saved && Array.from(tzSelect.options).some((o) => o.value === saved)) {
+        tzSelect.value = saved;
+      }
+    } catch {}
   }
 
   function updateClock() {
@@ -281,87 +446,218 @@ const jsonLd = [
   }
 
   function syncPickerFromMs(ms: number) {
-    if (!pickerEl) return;
-    const d = new Date(ms);
-    if (Number.isNaN(d.getTime())) return;
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const isUtc = getNaiveMode() === 'utc';
-    const year = isUtc ? d.getUTCFullYear() : d.getFullYear();
-    const month = (isUtc ? d.getUTCMonth() : d.getMonth()) + 1;
-    const day = isUtc ? d.getUTCDate() : d.getDate();
-    const hours = isUtc ? d.getUTCHours() : d.getHours();
-    const minutes = isUtc ? d.getUTCMinutes() : d.getMinutes();
-    const seconds = isUtc ? d.getUTCSeconds() : d.getSeconds();
-    pickerEl.value = `${year}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    if (!pickerEl || Number.isNaN(ms)) return;
+    pickerEl.value = formatDateTimeLocalValue(ms, getSelectedTimezone());
   }
 
-  function formatLocalBrowser(ms: number): string {
-    const d = new Date(ms);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const tzOffsetMin = -d.getTimezoneOffset();
-    const sign = tzOffsetMin >= 0 ? '+' : '-';
-    const abs = Math.abs(tzOffsetMin);
-    const offStr = `UTC${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} (${offStr})`;
-  }
-
-  function escapeHtml(s: string): string {
-    return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+  function formatLocalBrowserWithOffset(ms: number): string {
+    return `${formatInTimezone(ms, 'local')} (${getTimezoneOffsetLabel('local', ms)})`;
   }
 
   function renderFromInput(syncPicker = true) {
-    if (!inputEl || !tableEl || !errorBoxEl || !unitBadgeEl) return;
-    const res = parseFlexibleTimestamp(inputEl.value, getNaiveMode());
+    if (!inputEl || !primaryGridEl || !secondaryGridEl || !errorBoxEl || !unitBadgeEl || !resultsWrapEl) return;
+    const tz = getSelectedTimezone();
+    const res = parseFlexibleTimestamp(inputEl.value, tz);
+
     if (!res.ok) {
       unitBadgeEl.textContent = unitLabels.invalid || 'Invalid';
       errorBoxEl.textContent = errorLabels[res.error] || 'Invalid input';
       errorBoxEl.hidden = false;
-      tableEl.innerHTML = '';
+      resultsWrapEl.hidden = true;
       return;
     }
 
     errorBoxEl.hidden = true;
+    resultsWrapEl.hidden = false;
     currentMs = res.ms;
     unitBadgeEl.textContent = unitLabels[res.unit] || res.unit;
     if (syncPicker) syncPickerFromMs(res.ms);
 
     const b = buildTimestampBreakdown(res.ms, Date.now(), locale);
+    const selectedFormatted = `${formatInTimezone(res.ms, tz)} (${getTimezoneOffsetLabel(tz, res.ms)})`;
+    const selectedLabel =
+      tz === 'local'
+        ? `${cfg.selectedZoneRow || 'Selected Timezone'} (${cfg.localZoneOption || 'Local'})`
+        : `${cfg.selectedZoneRow || 'Selected Timezone'} (${tz})`;
+
+    const primaryCards: [string, string][] = [
+      [rowLabels.unixSeconds || 'Unix (seconds)', String(b.unixSeconds)],
+      [rowLabels.unixMilliseconds || 'Unix (milliseconds)', String(b.unixMilliseconds)],
+      [selectedLabel, selectedFormatted],
+      tz === 'UTC'
+        ? [rowLabels.localBrowser || 'Local Time', formatLocalBrowserWithOffset(res.ms)]
+        : [rowLabels.utc || 'UTC', b.utcFormatted],
+    ];
+
+    primaryGridEl.innerHTML = primaryCards
+      .map(
+        ([label, value]) =>
+          `<div class="ts-primary-card">` +
+          `<div class="ts-primary-head">` +
+          `<span class="ts-res-label">${escapeHtml(label)}</span>` +
+          `<button type="button" class="ts-mini-btn ts-copy-val" data-copy="${escapeHtml(value)}">${escapeHtml(copyLabel)}</button>` +
+          `</div>` +
+          `<code class="ts-primary-val">${escapeHtml(value)}</code>` +
+          `</div>`
+      )
+      .join('');
+
     const metaValue =
       locale === 'zh'
         ? `第 ${b.dayOfYear} 天 · ISO 第 ${b.isoWeek} 周`
         : `Day ${b.dayOfYear} of year · ISO Week ${b.isoWeek}`;
 
-    const rows: [string, string][] = [
-      [rowLabels.unixSeconds || 'Unix (seconds)', String(b.unixSeconds)],
-      [rowLabels.unixMilliseconds || 'Unix (milliseconds)', String(b.unixMilliseconds)],
-      [rowLabels.unixMicroseconds || 'Unix (microseconds)', b.unixMicroseconds],
-      [rowLabels.unixNanoseconds || 'Unix (nanoseconds)', b.unixNanoseconds],
+    const secondaryRows: [string, string][] = [
       [rowLabels.isoUtc || 'ISO 8601 (UTC)', b.isoUtc],
-      [rowLabels.localBrowser || 'Local Time', formatLocalBrowser(res.ms)],
-      [rowLabels.utc || 'UTC', b.utcFormatted],
-      [rowLabels.shanghai || 'Asia/Shanghai', b.shanghaiFormatted],
-      [rowLabels.newYork || 'America/New_York', b.newYorkFormatted],
-      [rowLabels.london || 'Europe/London', b.londonFormatted],
-      [rowLabels.tokyo || 'Asia/Tokyo', b.tokyoFormatted],
+      ...(tz !== 'local' && tz !== 'UTC'
+        ? [[rowLabels.localBrowser || 'Local Time', formatLocalBrowserWithOffset(res.ms)] as [string, string]]
+        : []),
       [rowLabels.rfc2822 || 'RFC 2822', b.rfc2822],
       [rowLabels.relative || 'Relative', b.relative],
+      [rowLabels.unixMicroseconds || 'Unix (microseconds)', b.unixMicroseconds],
+      [rowLabels.unixNanoseconds || 'Unix (nanoseconds)', b.unixNanoseconds],
       [rowLabels.meta || 'Calendar', metaValue],
     ];
 
-    tableEl.innerHTML = rows
+    const worldZones: [string, string, string][] = [
+      ['Asia/Shanghai', rowLabels.shanghai || 'Asia/Shanghai', b.shanghaiFormatted],
+      ['America/New_York', rowLabels.newYork || 'America/New_York', b.newYorkFormatted],
+      ['Europe/London', rowLabels.london || 'Europe/London', b.londonFormatted],
+      ['Asia/Tokyo', rowLabels.tokyo || 'Asia/Tokyo', b.tokyoFormatted],
+    ];
+    for (const [id, label, val] of worldZones) {
+      if (id !== tz) secondaryRows.push([label, val]);
+    }
+
+    secondaryGridEl.innerHTML = secondaryRows
       .map(
         ([label, value]) =>
-          `<div class="ts-res-row">` +
+          `<div class="ts-sec-card">` +
+          `<div class="ts-sec-head">` +
           `<span class="ts-res-label">${escapeHtml(label)}</span>` +
-          `<div class="ts-res-val-wrap">` +
-          `<code class="ts-res-val">${escapeHtml(value)}</code>` +
           `<button type="button" class="ts-link-btn ts-copy-val" data-copy="${escapeHtml(value)}">${escapeHtml(copyLabel)}</button>` +
-          `</div></div>`
+          `</div>` +
+          `<code class="ts-sec-val">${escapeHtml(value)}</code>` +
+          `</div>`
       )
       .join('');
   }
 
-  tableEl?.addEventListener('click', (e) => {
+  function renderBatch() {
+    if (!batchInputEl || !batchResultsEl || !batchSummaryEl || !batchCopyAllBtn || !batchCsvBtn) return;
+    const raw = batchInputEl.value;
+    if (!raw.trim()) {
+      batchSummaryEl.textContent = '';
+      batchCopyAllBtn.disabled = true;
+      batchCsvBtn.disabled = true;
+      lastBatchValidOutputs = [];
+      lastBatchCsvRows = [];
+      batchResultsEl.innerHTML = `<p class="ts-batch-empty">${escapeHtml(cfg.batchEmptyHint || '')}</p>`;
+      return;
+    }
+
+    const tz = getSelectedTimezone();
+    const format = (batchFormatEl?.value || 'datetime') as BatchOutputFormat;
+    const items = convertTimestampBatch(raw, {
+      naiveZone: tz,
+      targetZone: tz,
+      outputFormat: format,
+    });
+
+    const okCount = items.filter((i) => i.ok).length;
+    batchSummaryEl.textContent =
+      locale === 'zh'
+        ? `共 ${items.length} 条 · 成功 ${okCount} 条`
+        : `${items.length} lines · ${okCount} valid`;
+
+    lastBatchValidOutputs = items.filter((i) => i.ok).map((i) => i.output);
+    lastBatchCsvRows = items.map((i) => [
+      i.input,
+      i.ok && i.unit ? (unitLabels[i.unit] || i.unit) : (unitLabels.invalid || 'Invalid'),
+      i.ok ? i.output : (errorLabels[i.error || 'invalid'] || 'Invalid'),
+    ]);
+
+    batchCopyAllBtn.disabled = lastBatchValidOutputs.length === 0;
+    batchCsvBtn.disabled = items.length === 0;
+
+    const colInput = escapeHtml(cfg.batchColInput || 'Input');
+    const colUnit = escapeHtml(cfg.batchColUnit || 'Detected');
+    const colOutput = escapeHtml(cfg.batchColOutput || 'Converted');
+
+    const rowsHtml = items
+      .map((item) => {
+        if (!item.ok) {
+          const errText = errorLabels[item.error || 'invalid'] || 'Invalid';
+          return (
+            `<tr class="ts-batch-err-row">` +
+            `<td><code>${escapeHtml(item.input)}</code></td>` +
+            `<td><span class="ts-badge-err">${escapeHtml(unitLabels.invalid || 'Invalid')}</span></td>` +
+            `<td><span class="ts-err-inline">${escapeHtml(errText)}</span></td>` +
+            `<td></td>` +
+            `</tr>`
+          );
+        }
+        const unitLabel = item.unit ? (unitLabels[item.unit] || item.unit) : '';
+        return (
+          `<tr>` +
+          `<td><code>${escapeHtml(item.input)}</code></td>` +
+          `<td><span class="ts-unit-pill">${escapeHtml(unitLabel)}</span></td>` +
+          `<td><code class="ts-batch-out">${escapeHtml(item.output)}</code></td>` +
+          `<td class="ts-batch-copy-cell"><button type="button" class="ts-link-btn ts-copy-val" data-copy="${escapeHtml(item.output)}">${escapeHtml(copyLabel)}</button></td>` +
+          `</tr>`
+        );
+      })
+      .join('');
+
+    batchResultsEl.innerHTML =
+      `<div class="ts-batch-table-wrap">` +
+      `<table class="ts-batch-table">` +
+      `<thead><tr><th>${colInput}</th><th>${colUnit}</th><th>${colOutput}</th><th></th></tr></thead>` +
+      `<tbody>${rowsHtml}</tbody>` +
+      `</table></div>`;
+  }
+
+  function activateTab(mode: 'single' | 'batch', moveFocus = false) {
+    const isSingle = mode === 'single';
+    if (tabSingle) {
+      tabSingle.setAttribute('aria-selected', String(isSingle));
+      if (moveFocus && isSingle) tabSingle.focus();
+    }
+    if (tabBatch) {
+      tabBatch.setAttribute('aria-selected', String(!isSingle));
+      if (moveFocus && !isSingle) tabBatch.focus();
+    }
+    if (panelSingle) panelSingle.hidden = !isSingle;
+    if (panelBatch) panelBatch.hidden = isSingle;
+    if (!isSingle) renderBatch();
+  }
+
+  tabSingle?.addEventListener('click', () => activateTab('single'));
+  tabBatch?.addEventListener('click', () => activateTab('batch'));
+
+  [tabSingle, tabBatch].forEach((tab) => {
+    tab?.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        activateTab(tab === tabSingle ? 'batch' : 'single', true);
+      }
+    });
+  });
+
+  tzSelect?.addEventListener('change', () => {
+    try {
+      localStorage.setItem(TZ_STORAGE_KEY, getSelectedTimezone());
+    } catch {}
+    renderFromInput(true);
+    renderBatch();
+  });
+
+  resultsWrapEl?.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement)?.closest<HTMLElement>('.ts-copy-val');
+    if (target) copyWithFeedback(target.dataset.copy || '', target);
+  });
+
+  batchResultsEl?.addEventListener('click', (e) => {
     const target = (e.target as HTMLElement)?.closest<HTMLElement>('.ts-copy-val');
     if (target) copyWithFeedback(target.dataset.copy || '', target);
   });
@@ -405,21 +701,58 @@ const jsonLd = [
     });
   });
 
-  document.querySelectorAll<HTMLInputElement>('input[name="naiveMode"]').forEach((radio) => {
-    radio.addEventListener('change', () => renderFromInput(true));
-  });
-
   inputEl?.addEventListener('input', () => renderFromInput(true));
 
   pickerEl?.addEventListener('input', () => {
     if (!pickerEl || !inputEl || !pickerEl.value) return;
-    const parsed = parseFlexibleTimestamp(pickerEl.value, getNaiveMode());
+    const parsed = parseFlexibleTimestamp(pickerEl.value, getSelectedTimezone());
     if (parsed.ok) {
       inputEl.value = String(Math.floor(parsed.ms / 1000));
       renderFromInput(false);
     }
   });
 
+  batchInputEl?.addEventListener('input', renderBatch);
+  batchFormatEl?.addEventListener('change', renderBatch);
+
+  batchSampleBtn?.addEventListener('click', () => {
+    if (!batchInputEl) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    batchInputEl.value = [
+      String(nowSec),
+      String(nowSec * 1000 + 256),
+      formatInTimezone(Date.now() - 86400_000, getSelectedTimezone()),
+      new Date(Date.now() + 3600_000).toISOString(),
+    ].join('\n');
+    renderBatch();
+  });
+
+  batchClearBtn?.addEventListener('click', () => {
+    if (!batchInputEl) return;
+    batchInputEl.value = '';
+    renderBatch();
+  });
+
+  batchCopyAllBtn?.addEventListener('click', () => {
+    if (lastBatchValidOutputs.length === 0) return;
+    copyWithFeedback(lastBatchValidOutputs.join('\n'), batchCopyAllBtn);
+  });
+
+  batchCsvBtn?.addEventListener('click', () => {
+    if (lastBatchCsvRows.length === 0) return;
+    const header = [cfg.batchColInput || 'Input', cfg.batchColUnit || 'Detected', cfg.batchColOutput || 'Converted'];
+    const csvEscape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = [header, ...lastBatchCsvRows].map((row) => row.map(csvEscape).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'timestamps-converted.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  populateTimezones();
   updateClock();
   setInterval(updateClock, 1000);
   if (inputEl) {
@@ -437,6 +770,14 @@ const jsonLd = [
     copiedBtn: t.copiedBtn,
     pauseBtn: t.pauseBtn,
     resumeBtn: t.resumeBtn,
+    localZoneOption: t.localZoneOption,
+    popularZonesGroup: t.popularZonesGroup,
+    allZonesGroup: t.allZonesGroup,
+    selectedZoneRow: t.selectedZoneRow,
+    batchColInput: t.batchColInput,
+    batchColUnit: t.batchColUnit,
+    batchColOutput: t.batchColOutput,
+    batchEmptyHint: t.batchEmptyHint,
     units: t.units,
     errors: t.errors,
     rows: t.rows,
@@ -446,7 +787,7 @@ const jsonLd = [
 <style>
 .ts-hero{
   display:flex;align-items:flex-end;justify-content:space-between;
-  flex-wrap:wrap;gap:20px;margin-bottom:24px;
+  flex-wrap:wrap;gap:20px;margin-bottom:22px;
 }
 .ts-hero-copy{flex:1 1 480px;max-width:640px}
 .ts-clock-card{
@@ -468,7 +809,7 @@ const jsonLd = [
 }
 .ts-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
 .ts-mini-btn{
-  border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;
+  border:0;border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:700;
   background:var(--brand-soft);color:var(--brand);cursor:pointer;font-family:inherit;
 }
 .ts-mini-btn:hover{filter:brightness(.96)}
@@ -478,16 +819,39 @@ const jsonLd = [
 }
 .ts-link-btn:hover{text-decoration:underline}
 
-.ts-workbench{
-  display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
-  gap:20px;align-items:start;
-}
-@media(max-width:860px){.ts-workbench{grid-template-columns:1fr}}
 .ts-panel{
   background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--radius);padding:20px;
+  border-radius:var(--radius);padding:22px;
 }
-.ts-side{display:flex;flex-direction:column;gap:18px}
+.ts-workbench-full{width:100%;margin-bottom:22px}
+.ts-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px 18px;
+  border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px;
+}
+.ts-tablist{display:flex;align-items:center;gap:6px;overflow-x:auto}
+.ts-tab{
+  position:relative;border:0;background:transparent;color:var(--muted);
+  font-family:inherit;font-size:15px;font-weight:700;padding:8px 14px;
+  border-radius:10px;cursor:pointer;white-space:nowrap;flex:none;
+}
+.ts-tab:hover{color:var(--ink)}
+.ts-tab[aria-selected="true"]{color:var(--brand)}
+.ts-tab[aria-selected="true"]::after{
+  content:"";position:absolute;left:10px;right:10px;bottom:-2px;
+  border-bottom:3px solid var(--brand);border-radius:2px;
+}
+.ts-tz-control{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;
+}
+.ts-tz-control label{font-weight:700;color:var(--muted);white-space:nowrap}
+.ts-select{
+  padding:7px 12px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--bg);color:var(--ink);font-family:inherit;font-size:13.5px;
+  max-width:300px;outline:none;
+}
+.ts-select:focus{border-color:var(--brand)}
+
 .ts-field-head{
   display:flex;align-items:center;justify-content:space-between;
   gap:10px;margin-bottom:10px;flex-wrap:wrap;
@@ -500,57 +864,117 @@ const jsonLd = [
 }
 .ts-input-row{display:flex;gap:10px}
 .ts-text-input{
-  flex:1;min-width:0;padding:11px 14px;border-radius:12px;
+  flex:1;min-width:0;padding:12px 14px;border-radius:12px;
   border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;outline:none;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15.5px;outline:none;
 }
 .ts-text-input:focus{border-color:var(--brand)}
-.ts-controls-row{
-  display:flex;flex-direction:column;gap:10px;margin-top:12px;
+.ts-toolbar-row{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin-top:12px;
 }
 .ts-chips{display:flex;flex-wrap:wrap;gap:6px}
-.ts-naive-toggle{
-  display:flex;align-items:center;flex-wrap:wrap;gap:12px;
-  font-size:13px;color:var(--muted);
+.ts-picker-inline{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;
 }
-.ts-naive-toggle label{display:inline-flex;align-items:center;gap:5px;color:var(--ink);cursor:pointer}
-.ts-picker-row{
-  display:flex;align-items:center;flex-wrap:wrap;gap:10px;
-  margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
-  font-size:13.5px;
-}
-.ts-picker-row label{font-weight:700}
+.ts-picker-inline label{font-weight:600;color:var(--muted)}
 .ts-date-input{
   padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);
-  background:var(--bg);color:var(--ink);font-family:inherit;font-size:13.5px;
+  background:var(--bg);color:var(--ink);font-family:inherit;font-size:13px;
 }
-.ts-picker-hint{font-size:12.5px;color:var(--muted)}
 .ts-error{
   margin-top:14px;padding:12px 14px;border-radius:12px;
   background:rgba(220,38,38,.09);color:#dc2626;font-size:14px;font-weight:600;
 }
-.ts-results{
-  margin-top:16px;border:1px solid var(--line);border-radius:14px;
-  background:var(--bg);overflow:hidden;
+.ts-results-wrap{margin-top:20px}
+.ts-section-label{
+  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--muted);margin-bottom:10px;
 }
-.ts-results:empty{display:none}
-:global(.ts-res-row){
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;
+.ts-primary-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
 }
-:global(.ts-res-row:last-child){border-bottom:0}
-:global(.ts-res-label){color:var(--muted);flex-shrink:0}
-:global(.ts-res-val-wrap){display:flex;align-items:center;gap:8px;min-width:0}
-:global(.ts-res-val){
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-  font-weight:700;color:var(--ink);overflow-x:auto;white-space:nowrap;
+.ts-secondary-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
 }
-@media(max-width:560px){
-  :global(.ts-res-row){flex-direction:column;align-items:flex-start;gap:4px}
+@media(max-width:680px){
+  .ts-primary-grid,.ts-secondary-grid{grid-template-columns:1fr}
 }
+:global(.ts-primary-card){
+  padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);
+}
+:global(.ts-primary-head),:global(.ts-sec-head){
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;
+}
+:global(.ts-res-label){font-size:12.5px;color:var(--muted);font-weight:600}
+:global(.ts-primary-val){
+  display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:16.5px;font-weight:800;color:var(--ink);overflow-x:auto;white-space:nowrap;
+}
+:global(.ts-sec-card){
+  padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);
+}
+:global(.ts-sec-val){
+  display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:13.5px;font-weight:700;color:var(--ink);overflow-x:auto;white-space:nowrap;
+}
+
+/* Batch mode */
+.ts-batch-head-actions{display:flex;gap:10px}
+.ts-batch-textarea{
+  width:100%;padding:12px 14px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;
+  line-height:1.55;resize:vertical;outline:none;
+}
+.ts-batch-textarea:focus{border-color:var(--brand)}
+.ts-batch-controls{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin-top:12px;
+}
+.ts-batch-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ts-batch-summary{font-size:13px;color:var(--muted);margin-right:4px}
+.ts-btn-sm{min-height:36px;padding:7px 14px;font-size:13.5px}
+.ts-batch-results{margin-top:16px}
+.ts-batch-empty{margin:0;padding:18px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px}
+:global(.ts-batch-table-wrap){
+  border:1px solid var(--line);border-radius:14px;overflow-x:auto;background:var(--bg);
+}
+:global(.ts-batch-table){width:100%;border-collapse:collapse;font-size:13.5px}
+:global(.ts-batch-table th){
+  text-align:left;padding:10px 12px;font-size:12px;color:var(--muted);
+  border-bottom:1px solid var(--line);font-weight:700;
+}
+:global(.ts-batch-table td){
+  padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle;
+}
+:global(.ts-batch-table tr:last-child td){border-bottom:0}
+:global(.ts-batch-table code){
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
+}
+:global(.ts-batch-out){font-weight:700;color:var(--ink)}
+:global(.ts-unit-pill){
+  display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;
+  font-weight:700;background:var(--brand-soft);color:var(--brand);white-space:nowrap;
+}
+:global(.ts-badge-err){
+  display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;
+  font-weight:700;background:rgba(220,38,38,.1);color:#dc2626;white-space:nowrap;
+}
+:global(.ts-err-inline){color:#dc2626;font-size:12.5px}
+:global(.ts-batch-copy-cell){text-align:right;white-space:nowrap}
+
+/* Reference panels below workbench */
+.ts-ref-grid{
+  display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;
+}
+@media(max-width:860px){.ts-ref-grid{grid-template-columns:1fr}}
 .ts-side-title{margin:0 0 4px;font-size:17px}
 .ts-side-sub{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
-.ts-code-list{display:flex;flex-direction:column;gap:10px}
+.ts-code-list{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+@media(max-width:600px){.ts-code-list{grid-template-columns:1fr}}
 .ts-code-item{
   padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);
 }
@@ -562,11 +986,11 @@ const jsonLd = [
   display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:12.5px;color:var(--ink);overflow-x:auto;white-space:nowrap;
 }
-.ts-cheat-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-.ts-cheat-table td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.ts-cheat-table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.ts-cheat-table td{padding:9px 4px;border-bottom:1px solid var(--line)}
 .ts-cheat-table tr:last-child td{border-bottom:0}
 .ts-cheat-table code{
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted);
 }
 </style>
 </Layout>

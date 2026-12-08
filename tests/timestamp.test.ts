@@ -5,6 +5,9 @@ import {
   formatInTimezone,
   formatRelativeTime,
   buildTimestampBreakdown,
+  getTimezoneOffsetLabel,
+  getAvailableTimezones,
+  convertTimestampBatch,
 } from '../src/lib/timestamp.ts';
 import { getLiveTools, getRelatedTools } from '../src/data/tools.ts';
 
@@ -100,4 +103,54 @@ test('tools registry includes timestamp-converter and returns valid related tool
   const related = getRelatedTools('timestamp-converter', 3);
   assert.equal(related.length, 3);
   assert.ok(related.every((t) => t.slug !== 'timestamp-converter'));
+});
+
+test('parseFlexibleTimestamp supports arbitrary IANA timezones and offset labels', () => {
+  const shanghai = parseFlexibleTimestamp('2026-12-07 23:30:00', 'Asia/Shanghai');
+  assert.equal(shanghai.ok, true);
+  if (shanghai.ok) {
+    assert.equal(shanghai.ms, Date.UTC(2026, 11, 7, 15, 30, 0));
+  }
+
+  const nyWinter = parseFlexibleTimestamp('2026-01-15 12:00:00', 'America/New_York');
+  assert.equal(nyWinter.ok, true);
+  if (nyWinter.ok) {
+    assert.equal(nyWinter.ms, Date.UTC(2026, 0, 15, 17, 0, 0));
+  }
+
+  assert.equal(getTimezoneOffsetLabel('UTC', Date.UTC(2026, 0, 1)), 'UTC+00:00');
+  assert.equal(getTimezoneOffsetLabel('Asia/Shanghai', Date.UTC(2026, 0, 1)), 'UTC+08:00');
+  assert.ok(getAvailableTimezones().includes('Asia/Shanghai'));
+});
+
+test('convertTimestampBatch converts multi-line mixed inputs and preserves invalid line errors', () => {
+  const input = [
+    '1733580000',
+    '',
+    '2026-12-07 23:30:00',
+    'not-valid',
+    '2026-12-07T15:30:00Z',
+  ].join('\n');
+
+  const dtResults = convertTimestampBatch(input, {
+    naiveZone: 'Asia/Shanghai',
+    targetZone: 'Asia/Shanghai',
+    outputFormat: 'datetime',
+  });
+
+  assert.equal(dtResults.length, 4);
+  assert.equal(dtResults[0].ok, true);
+  assert.equal(dtResults[0].unit, 'seconds');
+  assert.equal(dtResults[1].ok, true);
+  assert.equal(dtResults[1].output, '2026-12-07 23:30:00');
+  assert.equal(dtResults[2].ok, false);
+  assert.equal(dtResults[2].error, 'invalid');
+  assert.equal(dtResults[3].ok, true);
+  assert.equal(dtResults[3].output, '2026-12-07 23:30:00');
+
+  const secResults = convertTimestampBatch('2026-12-07 23:30:00', {
+    naiveZone: 'Asia/Shanghai',
+    outputFormat: 'seconds',
+  });
+  assert.equal(secResults[0].output, String(Date.UTC(2026, 11, 7, 15, 30, 0) / 1000));
 });
