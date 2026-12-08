@@ -64,6 +64,16 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   {jsonLdList.map((schema) => (
     <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   ))}
+  <script is:inline>
+    (function () {
+      try {
+        var theme = localStorage.getItem('theme-pref');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script is:inline define:vars={{ locale, zhPath }}>
     (function () {
       try {
@@ -91,30 +101,44 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   </script>
 </head>
 <body>
-  <header class="site-head">
-    <a class="wordmark" href={homePath}>tools<span>.</span>ldtiger</a>
-    <nav aria-label="Primary">
-      {liveTools.length <= 5 ? (
-        liveTools.map((tool) => (
-          <a href={getLocalizedPath(tool.path, locale)}>{tool[locale].shortName}</a>
-        ))
-      ) : (
-        activeCategories.map((cat) => (
-          <a href={`${homePath}#cat-${cat.id}`}>{cat[locale].shortLabel}</a>
-        ))
-      )}
-      <button type="button" class="nav-search-btn" id="openCmdKBtn" aria-label={searchButtonLabel}>
-        <span>{searchButtonLabel}</span>
-        <kbd>⌘K</kbd>
-      </button>
-      <a
-        class="lang-switch"
-        href={altPath}
-        data-set-lang={altLocale}
-        aria-label={t.nav.switchLangAria}
-      >{t.nav.switchLangLabel}</a>
-    </nav>
-  </header>
+  <div class="site-head-wrap">
+    <header class="site-head">
+      <a class="wordmark" href={homePath}>
+        <span class="wordmark-badge" aria-hidden="true">t</span>
+        tools<span class="dot">.</span>ldtiger
+      </a>
+      <nav aria-label="Primary">
+        {liveTools.length <= 5 ? (
+          liveTools.map((tool) => (
+            <a class="nav-cat-link" href={getLocalizedPath(tool.path, locale)}>{tool[locale].shortName}</a>
+          ))
+        ) : (
+          activeCategories.map((cat) => (
+            <a class="nav-cat-link" href={`${homePath}#cat-${cat.id}`}>{cat[locale].shortLabel}</a>
+          ))
+        )}
+        <button type="button" class="nav-search-btn" id="openCmdKBtn" aria-label={searchButtonLabel}>
+          <span>{searchButtonLabel}</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <button
+          type="button"
+          class="head-icon-btn"
+          id="themeToggleBtn"
+          aria-label={locale === 'zh' ? '切换明暗主题' : 'Toggle color theme'}
+          title={locale === 'zh' ? '切换明暗主题' : 'Toggle color theme'}
+        >
+          <span id="themeToggleIcon" aria-hidden="true">◐</span>
+        </button>
+        <a
+          class="lang-switch"
+          href={altPath}
+          data-set-lang={altLocale}
+          aria-label={t.nav.switchLangAria}
+        >{t.nav.switchLangLabel}</a>
+      </nav>
+    </header>
+  </div>
 
   <main>
     <slot />
@@ -163,6 +187,27 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
   <script is:inline define:vars={{ searchIndex, searchEmptyText }}>
     (function () {
+      var themeBtn = document.getElementById('themeToggleBtn');
+      var themeIcon = document.getElementById('themeToggleIcon');
+      function isDarkNow() {
+        var attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'dark') return true;
+        if (attr === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+      function syncThemeIcon() {
+        if (themeIcon) themeIcon.textContent = isDarkNow() ? '☀️' : '🌙';
+      }
+      syncThemeIcon();
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = isDarkNow() ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme-pref', next); } catch (e) {}
+          syncThemeIcon();
+        });
+      }
+
       document.querySelectorAll('[data-set-lang]').forEach(function (el) {
         el.addEventListener('click', function () {
           try {
