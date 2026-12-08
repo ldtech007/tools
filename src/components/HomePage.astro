@@ -1,7 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Subscribe from './Subscribe.astro';
-import { COPY, getLocalizedPath, type Locale } from '../i18n/index.ts';
+import {
+  COPY,
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  getLocalizedPath,
+  type Locale,
+} from '../i18n/index.ts';
 import {
   SITE_URL,
   getLiveTools,
@@ -16,20 +22,13 @@ const t = COPY[locale].home;
 const liveTools = getLiveTools();
 const activeCategories = getActiveCategories();
 
-const isZh = locale === 'zh';
-const allLabel = isZh ? '全部工具' : 'All Tools';
-const favLabel = isZh ? '已收藏' : 'Favorites';
-const addFavLabel = isZh ? '收藏工具' : 'Add to favorites';
-const removeFavLabel = isZh ? '取消收藏' : 'Remove from favorites';
-const noFavsText = isZh
-  ? '还没有收藏任何工具，点击卡片右上角的 ★ 即可收藏。'
-  : 'No favorite tools yet. Click the star on any tool card to save it here.';
-const searchPlaceholder = isZh
-  ? '搜索工具，例如：时间戳、SRT、双语、拆分...'
-  : 'Filter tools, e.g. timestamp, SRT, bilingual, split...';
-const noMatchText = isZh
-  ? '没有找到匹配的工具，试试其他关键词。'
-  : 'No matching tools. Try another keyword.';
+const allLabel = t.allLabel;
+const favLabel = t.favLabel;
+const addFavLabel = t.addFavLabel;
+const removeFavLabel = t.removeFavLabel;
+const noFavsText = t.noFavsText;
+const searchPlaceholder = t.searchPlaceholder;
+const noMatchText = t.noMatchText;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -37,7 +36,7 @@ const jsonLd = {
   name: 'ldtiger Tools',
   url: `${SITE_URL}${getLocalizedPath('/', locale)}`,
   description: t.description,
-  inLanguage: isZh ? 'zh-CN' : 'en',
+  inLanguage: LOCALE_META[locale].htmlLang,
 };
 ---
 <Layout title={t.title} description={t.description} path="/" locale={locale} jsonLd={jsonLd}>
@@ -57,7 +56,7 @@ const jsonLd = {
     </div>
   </div>
 
-  <div class="cat-tabs" role="tablist" aria-label={isZh ? '工具分类' : 'Tool categories'}>
+  <div class="cat-tabs" role="tablist" aria-label={t.categoriesAriaLabel}>
     <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">
       {allLabel} <span class="cat-count">{liveTools.length}</span>
     </button>
@@ -68,7 +67,7 @@ const jsonLd = {
       const count = liveTools.filter((tool) => tool.category === cat.id).length;
       return (
         <button type="button" class="cat-tab" data-cat={cat.id} role="tab" aria-selected="false">
-          {cat[locale].label} <span class="cat-count">{count}</span>
+          {cat.copy[locale].label} <span class="cat-count">{count}</span>
         </button>
       );
     })}
@@ -76,12 +75,9 @@ const jsonLd = {
 
   <div class="tool-grid" id="homeToolGrid">
     {liveTools.map((tool) => {
-      const copy = tool[locale];
+      const copy = tool.copy[locale];
       const searchBlob = [
-        tool.en.name,
-        tool.en.description,
-        tool.zh.name,
-        tool.zh.description,
+        ...SUPPORTED_LOCALES.flatMap((loc) => [tool.copy[loc].name, tool.copy[loc].description]),
         ...tool.tags,
         ...tool.keywords,
       ]

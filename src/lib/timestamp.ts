@@ -377,19 +377,36 @@ export function convertTimestampBatch(
   return results;
 }
 
+import { LOCALE_META, type Locale } from '../i18n/locales.ts';
+
+const JUST_NOW_LABEL: Record<Locale, string> = {
+  en: 'just now',
+  zh: '刚刚',
+  'zh-tw': '剛剛',
+  ja: 'たった今',
+  ko: '방금 전',
+  es: 'ahora mismo',
+  fr: "à l'instant",
+  de: 'gerade eben',
+  pt: 'agora mesmo',
+  ru: 'только что',
+  ar: 'الآن',
+  vi: 'vừa xong',
+};
+
 /**
- * Format relative time between `ms` and `nowMs` in English or Simplified Chinese.
+ * Format relative time between `ms` and `nowMs` in the requested locale.
  */
 export function formatRelativeTime(
   ms: number,
   nowMs: number,
-  locale: 'en' | 'zh' = 'en'
+  locale: Locale = 'en'
 ): string {
   const diffSec = Math.round((ms - nowMs) / 1000);
   const abs = Math.abs(diffSec);
 
   if (abs < 5) {
-    return locale === 'zh' ? '刚刚' : 'just now';
+    return JUST_NOW_LABEL[locale] || JUST_NOW_LABEL.en;
   }
 
   const units: [number, Intl.RelativeTimeFormatUnit][] = [
@@ -401,7 +418,8 @@ export function formatRelativeTime(
     [Infinity, 'year'],
   ];
 
-  const rtf = new Intl.RelativeTimeFormat(locale === 'zh' ? 'zh-CN' : 'en', {
+  const intlLoc = (LOCALE_META[locale] || LOCALE_META.en).intlLocale;
+  const rtf = new Intl.RelativeTimeFormat(intlLoc, {
     numeric: 'auto',
   });
 
@@ -437,7 +455,7 @@ export function getIsoWeekUtc(ms: number): number {
 export function buildTimestampBreakdown(
   ms: number,
   nowMs: number,
-  locale: 'en' | 'zh' = 'en'
+  locale: Locale = 'en'
 ): TimestampBreakdown {
   const d = new Date(ms);
   const roundedMs = Math.trunc(ms);

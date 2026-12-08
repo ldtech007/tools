@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Subscribe from './Subscribe.astro';
-import { getLocalizedPath, type Locale } from '../i18n/index.ts';
+import { getLocalizedPath, LOCALE_META, type Locale } from '../i18n/index.ts';
 import { TIMESTAMP_COPY } from '../i18n/tools/timestamp.ts';
 import { SITE_URL, getRelatedTools } from '../data/tools.ts';
 
@@ -33,7 +33,7 @@ const jsonLd = [
     url: canonicalUrl,
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Any (Web Browser)',
-    inLanguage: locale === 'zh' ? 'zh-CN' : 'en',
+    inLanguage: LOCALE_META[locale].htmlLang,
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -114,7 +114,7 @@ const jsonLd = [
 
   <section class="ts-panel ts-workbench-full">
     <div class="ts-bar">
-      <div class="ts-tablist" role="tablist" aria-label={locale === 'zh' ? '转换模式' : 'Converter mode'}>
+      <div class="ts-tablist" role="tablist" aria-label={t.modeAria}>
         <button
           type="button"
           id="tabSingle"
@@ -297,8 +297,8 @@ const jsonLd = [
       <div class="related-grid">
         {relatedTools.map((tool) => (
           <a class="related-card" href={getLocalizedPath(tool.path, locale)}>
-            <strong>{tool[locale].name}</strong>
-            <span>{tool[locale].description}</span>
+            <strong>{tool.copy[locale].name}</strong>
+            <span>{tool.copy[locale].description}</span>
           </a>
         ))}
       </div>
@@ -320,10 +320,12 @@ const jsonLd = [
     convertTimestampBatch,
     type BatchOutputFormat,
   } from '../lib/timestamp.ts';
+  import { isSupportedLocale, type Locale } from '../i18n/locales.ts';
 
   const root = document.getElementById('tsAppConfig');
   const cfg = root ? JSON.parse(root.textContent || '{}') : {};
-  const locale = cfg.locale === 'zh' ? 'zh' : 'en';
+  const rawLoc = String(cfg.locale || 'en');
+  const locale: Locale = isSupportedLocale(rawLoc) ? rawLoc : 'en';
   const copyLabel = cfg.copyBtn || 'Copy';
   const copiedLabel = cfg.copiedBtn || 'Copied!';
   const pauseLabel = cfg.pauseBtn || 'Pause';
@@ -502,10 +504,9 @@ const jsonLd = [
       )
       .join('');
 
-    const metaValue =
-      locale === 'zh'
-        ? `第 ${b.dayOfYear} 天 · ISO 第 ${b.isoWeek} 周`
-        : `Day ${b.dayOfYear} of year · ISO Week ${b.isoWeek}`;
+    const metaValue = String(cfg.metaSummaryFormat || 'Day {day} of year · ISO Week {week}')
+      .replace('{day}', String(b.dayOfYear))
+      .replace('{week}', String(b.isoWeek));
 
     const secondaryRows: [string, string][] = [
       [rowLabels.isoUtc || 'ISO 8601 (UTC)', b.isoUtc],
@@ -565,10 +566,9 @@ const jsonLd = [
     });
 
     const okCount = items.filter((i) => i.ok).length;
-    batchSummaryEl.textContent =
-      locale === 'zh'
-        ? `共 ${items.length} 条 · 成功 ${okCount} 条`
-        : `${items.length} lines · ${okCount} valid`;
+    batchSummaryEl.textContent = String(cfg.batchSummaryFormat || '{total} lines · {valid} valid')
+      .replace('{total}', String(items.length))
+      .replace('{valid}', String(okCount));
 
     lastBatchValidOutputs = items.filter((i) => i.ok).map((i) => i.output);
     lastBatchCsvRows = items.map((i) => [

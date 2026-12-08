@@ -1,0 +1,13 @@
+---
+import SplitMergePage from '../../components/SplitMergePage.astro';
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from '../../i18n/index.ts';
+
+export function getStaticPaths() {
+  return SUPPORTED_LOCALES.filter((l) => l !== DEFAULT_LOCALE).map((locale) => ({
+    params: { locale },
+  }));
+}
+
+const { locale } = Astro.params as { locale: Locale };
+---
+<SplitMergePage locale={locale} />

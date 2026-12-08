@@ -1,6 +1,12 @@
 ---
 import '../styles.css';
-import { COPY, getLocalizedPath, type Locale } from '../i18n/index.ts';
+import {
+  COPY,
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  getLocalizedPath,
+  type Locale,
+} from '../i18n/index.ts';
 import {
   SITE_URL,
   getLiveTools,
@@ -19,39 +25,40 @@ interface Props {
 const { title, description, path, locale = 'en', jsonLd } = Astro.props;
 const site = SITE_URL;
 const t = COPY[locale];
+const meta = LOCALE_META[locale];
 
 const enPath = getLocalizedPath(path, 'en');
-const zhPath = getLocalizedPath(path, 'zh');
 const currentPath = getLocalizedPath(path, locale);
 const canonical = `${site}${currentPath}`;
-
-const altLocale: Locale = locale === 'zh' ? 'en' : 'zh';
-const altPath = altLocale === 'zh' ? zhPath : enPath;
 const homePath = getLocalizedPath('/', locale);
+
+const localePaths = Object.fromEntries(
+  SUPPORTED_LOCALES.map((loc) => [loc, getLocalizedPath(path, loc)])
+) as Record<Locale, string>;
 
 const liveTools = getLiveTools();
 const activeCategories = getActiveCategories();
 const searchIndex = buildSearchIndex(locale, getLocalizedPath);
 
-const searchPlaceholder = locale === 'zh'
-  ? '搜索工具或格式，如：时间戳、SRT、双语...'
-  : 'Search tools or formats (e.g. timestamp, SRT, VTT)...';
-const searchButtonLabel = locale === 'zh' ? '搜索' : 'Search';
-const searchEmptyText = locale === 'zh' ? '没有匹配的工具' : 'No matching tools found';
+const searchPlaceholder = t.layout.searchPlaceholder;
+const searchButtonLabel = t.layout.searchButtonLabel;
+const searchEmptyText = t.layout.searchEmptyText;
 
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!DOCTYPE html>
-<html lang={t.htmlLang}>
+<html lang={t.htmlLang} dir={meta.dir}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
   <link rel="canonical" href={canonical} />
-  <link rel="alternate" hreflang="en" href={`${site}${enPath}`} />
-  <link rel="alternate" hreflang="zh-CN" href={`${site}${zhPath}`} />
+  {SUPPORTED_LOCALES.map((loc) => (
+    <link rel="alternate" hreflang={LOCALE_META[loc].hreflang} href={`${site}${localePaths[loc]}`} />
+  ))}
   <link rel="alternate" hreflang="x-default" href={`${site}${enPath}`} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
@@ -74,14 +81,14 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       } catch (e) {}
     })();
   </script>
-  <script is:inline define:vars={{ locale, zhPath }}>
+  <script is:inline define:vars={{ locale, localePaths }}>
     (function () {
       try {
         if (locale !== 'en') return;
         var pref = localStorage.getItem('lang-pref');
         if (pref === 'en') return;
-        if (pref === 'zh') {
-          location.replace(zhPath + location.search + location.hash);
+        if (pref && localePaths[pref]) {
+          location.replace(localePaths[pref] + location.search + location.hash);
           return;
         }
         var langs = (navigator.languages && navigator.languages.length)
@@ -90,11 +97,30 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         var matched = 'en';
         for (var i = 0; i < langs.length; i++) {
           var l = String(langs[i] || '').toLowerCase();
+          if (!l) continue;
+          if (
+            l.indexOf('zh-tw') === 0 ||
+            l.indexOf('zh-hk') === 0 ||
+            l.indexOf('zh-mo') === 0 ||
+            l.indexOf('zh-hant') === 0
+          ) {
+            matched = 'zh-tw';
+            break;
+          }
           if (l.indexOf('zh') === 0) { matched = 'zh'; break; }
+          if (l.indexOf('ja') === 0) { matched = 'ja'; break; }
+          if (l.indexOf('ko') === 0) { matched = 'ko'; break; }
+          if (l.indexOf('es') === 0) { matched = 'es'; break; }
+          if (l.indexOf('fr') === 0) { matched = 'fr'; break; }
+          if (l.indexOf('de') === 0) { matched = 'de'; break; }
+          if (l.indexOf('pt') === 0) { matched = 'pt'; break; }
+          if (l.indexOf('ru') === 0) { matched = 'ru'; break; }
+          if (l.indexOf('ar') === 0) { matched = 'ar'; break; }
+          if (l.indexOf('vi') === 0) { matched = 'vi'; break; }
           if (l.indexOf('en') === 0) { matched = 'en'; break; }
         }
-        if (matched === 'zh') {
-          location.replace(zhPath + location.search + location.hash);
+        if (matched !== 'en' && localePaths[matched]) {
+          location.replace(localePaths[matched] + location.search + location.hash);
         }
       } catch (e) {}
     })();
@@ -110,11 +136,11 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <nav aria-label="Primary">
         {liveTools.length <= 5 ? (
           liveTools.map((tool) => (
-            <a class="nav-cat-link" href={getLocalizedPath(tool.path, locale)}>{tool[locale].shortName}</a>
+            <a class="nav-cat-link" href={getLocalizedPath(tool.path, locale)}>{tool.copy[locale].shortName}</a>
           ))
         ) : (
           activeCategories.map((cat) => (
-            <a class="nav-cat-link" href={`${homePath}#cat-${cat.id}`}>{cat[locale].shortLabel}</a>
+            <a class="nav-cat-link" href={`${homePath}#cat-${cat.id}`}>{cat.copy[locale].shortLabel}</a>
           ))
         )}
         <button type="button" class="nav-search-btn" id="openCmdKBtn" aria-label={searchButtonLabel}>
@@ -125,17 +151,23 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           type="button"
           class="head-icon-btn"
           id="themeToggleBtn"
-          aria-label={locale === 'zh' ? '切换明暗主题' : 'Toggle color theme'}
-          title={locale === 'zh' ? '切换明暗主题' : 'Toggle color theme'}
+          aria-label={t.layout.toggleThemeLabel}
+          title={t.layout.toggleThemeLabel}
         >
           <span id="themeToggleIcon" aria-hidden="true">◐</span>
         </button>
-        <a
-          class="lang-switch"
-          href={altPath}
-          data-set-lang={altLocale}
-          aria-label={t.nav.switchLangAria}
-        >{t.nav.switchLangLabel}</a>
+        <select
+          class="lang-select"
+          data-lang-switcher
+          aria-label={t.layout.languageLabel}
+          title={t.layout.languageLabel}
+        >
+          {SUPPORTED_LOCALES.map((loc) => (
+            <option value={loc} selected={loc === locale}>
+              {LOCALE_META[loc].nativeName}
+            </option>
+          ))}
+        </select>
       </nav>
     </header>
   </div>
@@ -149,28 +181,37 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <div class="foot-cols">
         {activeCategories.map((cat) => (
           <div class="foot-col">
-            <h3>{cat[locale].label}</h3>
+            <h3>{cat.copy[locale].label}</h3>
             <ul>
               {getToolsByCategory(cat.id).map((tool) => (
                 <li>
-                  <a href={getLocalizedPath(tool.path, locale)}>{tool[locale].name}</a>
+                  <a href={getLocalizedPath(tool.path, locale)}>{tool.copy[locale].name}</a>
                 </li>
               ))}
             </ul>
           </div>
         ))}
         <div class="foot-col">
-          <h3>{locale === 'zh' ? '关于本站' : 'About'}</h3>
+          <h3>{t.layout.aboutHeading}</h3>
           <ul>
-            <li><a href={homePath}>{locale === 'zh' ? '全部工具' : 'All Tools'}</a></li>
-            <li><a href="/llms.txt">llms.txt</a></li>
-            <li><a href="/sitemap-index.xml">Sitemap</a></li>
+            <li><a href={homePath}>{t.layout.allToolsLabel}</a></li>
           </ul>
         </div>
       </div>
       <div class="foot-bottom">
         <span>{t.footer}</span>
-        <a href={altPath} data-set-lang={altLocale}>{t.nav.switchLangLabel}</a>
+        <select
+          class="lang-select"
+          data-lang-switcher
+          aria-label={t.layout.languageLabel}
+          title={t.layout.languageLabel}
+        >
+          {SUPPORTED_LOCALES.map((loc) => (
+            <option value={loc} selected={loc === locale}>
+              {LOCALE_META[loc].nativeName}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   </footer>
@@ -185,7 +226,7 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </div>
   </div>
 
-  <script is:inline define:vars={{ searchIndex, searchEmptyText }}>
+  <script is:inline define:vars={{ searchIndex, searchEmptyText, localePaths }}>
     (function () {
       var themeBtn = document.getElementById('themeToggleBtn');
       var themeIcon = document.getElementById('themeToggleIcon');
@@ -208,11 +249,15 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         });
       }
 
-      document.querySelectorAll('[data-set-lang]').forEach(function (el) {
-        el.addEventListener('click', function () {
+      document.querySelectorAll('[data-lang-switcher]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          var nextLoc = sel.value;
           try {
-            localStorage.setItem('lang-pref', el.getAttribute('data-set-lang') || 'en');
+            localStorage.setItem('lang-pref', nextLoc);
           } catch (e) {}
+          if (localePaths[nextLoc]) {
+            location.href = localePaths[nextLoc] + location.search + location.hash;
+          }
         });
       });
 

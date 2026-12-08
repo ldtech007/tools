@@ -7,25 +7,116 @@
 // - VTT:  [HH:]MM:SS.mmm (dot separator, hours optional)
 // - ASS:  H:MM:SS.cc    (centiseconds, single-digit hour, in Dialogue lines)
 
-export type SubFormat = 'srt' | 'vtt' | 'ass';
-export type SubLocale = 'en' | 'zh';
+import type { Locale } from '../i18n/locales.ts';
 
-const WARN_MESSAGES = {
+export type SubFormat = 'srt' | 'vtt' | 'ass';
+export type SubLocale = Locale;
+
+interface WarnDict {
+  noTiming: (snippet: string) => string;
+  badTimestamp: (snippet: string) => string;
+  assNoFormat: string;
+  assBadTime: (snippet: string) => string;
+  unknownFormat: string;
+  noCues: string;
+}
+
+const WARN_MESSAGES: Record<Locale, WarnDict> = {
   en: {
-    noTiming: (snippet: string) => `Skipped a block with no timing line: "${snippet}…"`,
-    badTimestamp: (snippet: string) => `Skipped a cue with an unreadable timestamp: "${snippet}"`,
+    noTiming: (snippet) => `Skipped a block with no timing line: "${snippet}…"`,
+    badTimestamp: (snippet) => `Skipped a cue with an unreadable timestamp: "${snippet}"`,
     assNoFormat: 'ASS file has Dialogue lines but no Format line; skipped it.',
-    assBadTime: (snippet: string) => `Skipped an ASS Dialogue line with a bad time: "${snippet}"`,
+    assBadTime: (snippet) => `Skipped an ASS Dialogue line with a bad time: "${snippet}"`,
     unknownFormat: 'Could not tell what format this is. Drop an .srt, .vtt or .ass file, or paste its text.',
     noCues: 'No cues were found in this file.',
   },
   zh: {
-    noTiming: (snippet: string) => `已跳过缺少时间轴的段落：“${snippet}…”`,
-    badTimestamp: (snippet: string) => `已跳过时间戳格式异常的条目：“${snippet}”`,
+    noTiming: (snippet) => `已跳过缺少时间轴的段落：“${snippet}…”`,
+    badTimestamp: (snippet) => `已跳过时间戳格式异常的条目：“${snippet}”`,
     assNoFormat: '该 ASS 文件包含 Dialogue 行，但缺少 Format 定义，已跳过。',
-    assBadTime: (snippet: string) => `已跳过时间格式异常的 ASS 对话行：“${snippet}”`,
+    assBadTime: (snippet) => `已跳过时间格式异常的 ASS 对话行：“${snippet}”`,
     unknownFormat: '无法识别字幕格式。请拖入 .srt、.vtt 或 .ass 文件，或直接粘贴字幕内容。',
     noCues: '未在文件中找到任何字幕条目。',
+  },
+  'zh-tw': {
+    noTiming: (snippet) => `已略過缺少時間軸的段落：「${snippet}…」`,
+    badTimestamp: (snippet) => `已略過時間戳格式異常的條目：「${snippet}」`,
+    assNoFormat: '此 ASS 檔案包含 Dialogue 行，但缺少 Format 定義，已略過。',
+    assBadTime: (snippet) => `已略過時間格式異常的 ASS 對話行：「${snippet}」`,
+    unknownFormat: '無法辨識字幕格式。請拖入 .srt、.vtt 或 .ass 檔案，或直接貼上字幕內容。',
+    noCues: '在檔案中找不到任何字幕條目。',
+  },
+  ja: {
+    noTiming: (snippet) => `タイムコード行がないブロックをスキップしました: 「${snippet}…」`,
+    badTimestamp: (snippet) => `タイムコードが不正な字幕をスキップしました: 「${snippet}」`,
+    assNoFormat: 'ASS ファイルに Dialogue 行がありますが Format 行が見つからないためスキップしました。',
+    assBadTime: (snippet) => `時刻が不正な ASS の Dialogue 行をスキップしました: 「${snippet}」`,
+    unknownFormat: '字幕形式を判別できません。.srt / .vtt / .ass ファイルをドロップするか、テキストを貼り付けてください。',
+    noCues: '字幕データが見つかりませんでした。',
+  },
+  ko: {
+    noTiming: (snippet) => `타임코드 줄이 없는 블록을 건너뛰었습니다: "${snippet}…"`,
+    badTimestamp: (snippet) => `타임코드를 읽을 수 없는 자막을 건너뛰었습니다: "${snippet}"`,
+    assNoFormat: 'ASS 파일에 Dialogue 줄은 있지만 Format 줄이 없어 건너뛰었습니다.',
+    assBadTime: (snippet) => `시간 형식이 잘못된 ASS Dialogue 줄을 건너뛰었습니다: "${snippet}"`,
+    unknownFormat: '자막 형식을 인식할 수 없습니다. .srt, .vtt 또는 .ass 파일을 끌어다 놓거나 텍스트를 붙여넣으세요.',
+    noCues: '파일에서 자막을 찾을 수 없습니다.',
+  },
+  es: {
+    noTiming: (snippet) => `Se omitió un bloque sin línea de tiempo: «${snippet}…»`,
+    badTimestamp: (snippet) => `Se omitió un subtítulo con marca de tiempo no válida: «${snippet}»`,
+    assNoFormat: 'El archivo ASS tiene líneas Dialogue pero falta la línea Format; se omitió.',
+    assBadTime: (snippet) => `Se omitió una línea Dialogue de ASS con tiempo no válido: «${snippet}»`,
+    unknownFormat: 'No se pudo identificar el formato. Suelta un archivo .srt, .vtt o .ass, o pega el texto.',
+    noCues: 'No se encontraron subtítulos en este archivo.',
+  },
+  fr: {
+    noTiming: (snippet) => `Bloc sans ligne temporelle ignoré : « ${snippet}… »`,
+    badTimestamp: (snippet) => `Sous-titre avec horodatage illisible ignoré : « ${snippet} »`,
+    assNoFormat: 'Le fichier ASS contient des lignes Dialogue sans ligne Format ; ignoré.',
+    assBadTime: (snippet) => `Ligne Dialogue ASS avec horaire invalide ignorée : « ${snippet} »`,
+    unknownFormat: 'Format non reconnu. Déposez un fichier .srt, .vtt ou .ass, ou collez le texte.',
+    noCues: 'Aucun sous-titre trouvé dans ce fichier.',
+  },
+  de: {
+    noTiming: (snippet) => `Block ohne Zeitcode-Zeile übersprungen: „${snippet}…“`,
+    badTimestamp: (snippet) => `Untertitel mit ungültigem Zeitstempel übersprungen: „${snippet}“`,
+    assNoFormat: 'Die ASS-Datei enthält Dialogue-Zeilen, aber keine Format-Zeile; übersprungen.',
+    assBadTime: (snippet) => `ASS-Dialogue-Zeile mit ungültiger Zeitangabe übersprungen: „${snippet}“`,
+    unknownFormat: 'Format nicht erkannt. Ziehen Sie eine .srt-, .vtt- oder .ass-Datei hierher oder fügen Sie den Text ein.',
+    noCues: 'In dieser Datei wurden keine Untertitel gefunden.',
+  },
+  pt: {
+    noTiming: (snippet) => `Bloco sem linha de tempo ignorado: "${snippet}…"`,
+    badTimestamp: (snippet) => `Legenda com marcação de tempo inválida ignorada: "${snippet}"`,
+    assNoFormat: 'O arquivo ASS tem linhas Dialogue, mas falta a linha Format; ignorado.',
+    assBadTime: (snippet) => `Linha Dialogue ASS com tempo inválido ignorada: "${snippet}"`,
+    unknownFormat: 'Não foi possível identificar o formato. Solte um arquivo .srt, .vtt ou .ass, ou cole o texto.',
+    noCues: 'Nenhuma legenda foi encontrada neste arquivo.',
+  },
+  ru: {
+    noTiming: (snippet) => `Пропущен блок без таймкода: «${snippet}…»`,
+    badTimestamp: (snippet) => `Пропущена реплика с некорректным таймкодом: «${snippet}»`,
+    assNoFormat: 'В файле ASS есть строки Dialogue, но отсутствует строка Format — пропущено.',
+    assBadTime: (snippet) => `Пропущена строка ASS Dialogue с некорректным временем: «${snippet}»`,
+    unknownFormat: 'Не удалось определить формат. Перетащите файл .srt, .vtt или .ass или вставьте текст.',
+    noCues: 'В этом файле не найдено ни одной реплики.',
+  },
+  ar: {
+    noTiming: (snippet) => `تم تخطي مقطع بدون سطر توقيت: «${snippet}…»`,
+    badTimestamp: (snippet) => `تم تخطي ترجمة بتوقيت غير صالح: «${snippet}»`,
+    assNoFormat: 'يحتوي ملف ASS على أسطر Dialogue لكنه يفتقد سطر Format؛ تم التخطي.',
+    assBadTime: (snippet) => `تم تخطي سطر ASS Dialogue بتوقيت غير صالح: «${snippet}»`,
+    unknownFormat: 'تعذّر التعرّف على الصيغة. أسقط ملف ‎.srt أو ‎.vtt أو ‎.ass، أو الصق النص مباشرة.',
+    noCues: 'لم يُعثر على أي مقاطع ترجمة في هذا الملف.',
+  },
+  vi: {
+    noTiming: (snippet) => `Đã bỏ qua đoạn thiếu dòng thời gian: "${snippet}…"`,
+    badTimestamp: (snippet) => `Đã bỏ qua phụ đề có mốc thời gian không hợp lệ: "${snippet}"`,
+    assNoFormat: 'Tệp ASS có các dòng Dialogue nhưng thiếu dòng Format; đã bỏ qua.',
+    assBadTime: (snippet) => `Đã bỏ qua dòng ASS Dialogue có thời gian lỗi: "${snippet}"`,
+    unknownFormat: 'Không nhận diện được định dạng. Hãy kéo thả tệp .srt, .vtt hoặc .ass, hoặc dán trực tiếp văn bản.',
+    noCues: 'Không tìm thấy dòng phụ đề nào trong tệp này.',
   },
 };
 

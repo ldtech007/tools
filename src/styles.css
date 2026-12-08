@@ -110,11 +110,15 @@ a:hover{text-decoration:underline}
   transition:border-color .15s ease,color .15s ease;
 }
 .head-icon-btn:hover{border-color:var(--brand);color:var(--brand);text-decoration:none}
-.site-head nav a.lang-switch{
+.site-head nav a.lang-switch,
+.lang-select{
   border:1px solid var(--line);border-radius:var(--radius-sm);
-  padding:5px 10px;font-size:13px;color:var(--ink);background:var(--surface);
+  padding:5px 10px;font-size:13px;font-weight:600;color:var(--ink);background:var(--surface);
+  font-family:inherit;cursor:pointer;transition:border-color .15s ease,color .15s ease;
 }
-.site-head nav a.lang-switch:hover{border-color:var(--brand);color:var(--brand)}
+.site-head nav a.lang-switch:hover,
+.lang-select:hover,
+.lang-select:focus-visible{border-color:var(--brand);color:var(--brand);outline:none}
 
 h1{font-size:clamp(24px,3.6vw,34px);line-height:1.18;letter-spacing:-.025em;margin:0 0 8px}
 h2{letter-spacing:-.015em}
