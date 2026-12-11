@@ -1,42 +1,28 @@
 ---
 import { NEWSLETTER_FORM_ACTION, NEWSLETTER_ENTRY_ID } from '../lib/newsletter.ts';
-import { COPY, type Locale } from '../i18n/index.ts';
 
 interface Props {
   heading?: string;
   pitch?: string;
-  locale?: Locale;
 }
-const { locale = 'en' } = Astro.props;
-const t = COPY[locale].subscribe;
 const {
-  heading = t.defaultHeading,
-  pitch = t.defaultPitch,
+  heading = 'New tools, first in your inbox',
+  pitch = 'We add new browser tools regularly. Join the list and we will email you when a new one lands, plus an occasional subtitle tip. No spam, unsubscribe any time.',
 } = Astro.props;
 ---
-<div
-  class="nl-card"
-  data-newsletter
-  data-action={NEWSLETTER_FORM_ACTION}
-  data-entry={NEWSLETTER_ENTRY_ID}
-  data-msg-already={t.alreadySubscribed}
-  data-msg-invalid={t.invalidEmail}
-  data-msg-closed={t.notOpenYet}
-  data-msg-success={t.success}
-  data-msg-error={t.error}
->
+<div class="nl-card" data-newsletter data-action={NEWSLETTER_FORM_ACTION} data-entry={NEWSLETTER_ENTRY_ID}>
   <h3>{heading}</h3>
   <p>{pitch}</p>
   <form class="nl-form" novalidate>
-    <label class="nl-sr" for="nl-email">{t.emailLabel}</label>
-    <input id="nl-email" name="email" type="email" required placeholder={t.emailPlaceholder} autocomplete="email" />
-    <button class="btn btn-grad" type="submit">{t.submitButton}</button>
+    <label class="nl-sr" for="nl-email">Email address</label>
+    <input id="nl-email" name="email" type="email" required placeholder="you@example.com" autocomplete="email" />
+    <button class="btn btn-grad" type="submit">Notify me</button>
   </form>
   <p class="nl-msg" role="status" aria-live="polite"></p>
 </div>
 
 <style>
-.nl-card{max-width:900px;background:var(--brand-soft);border-radius:var(--radius);padding:22px 24px;margin:34px 0}
+.nl-card{max-width:820px;background:var(--brand-soft);border-radius:var(--radius);padding:22px 24px;margin:34px 0}
 .nl-card h3{margin:0 0 6px;font-size:19px}
 .nl-card p{margin:0;color:var(--muted)}
 .nl-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -53,15 +39,12 @@ const {
 
 <script>
 document.querySelectorAll('[data-newsletter]').forEach((card) => {
-  const form = card.querySelector('.nl-form') as HTMLFormElement | null;
-  const input = card.querySelector('input[type="email"]') as HTMLInputElement | null;
+  const form = card.querySelector('.nl-form');
+  const input = card.querySelector('input[type="email"]');
   const msg = card.querySelector('.nl-msg');
   if (!form || !input || !msg) return;
-
-  const getMsg = (key: string, fallback: string) => card.getAttribute(key) || fallback;
-
   if (localStorage.getItem('nl-subscribed') === '1') {
-    msg.textContent = getMsg('data-msg-already', 'You are on the list — thanks!');
+    msg.textContent = 'You are on the list — thanks!';
     form.style.display = 'none';
     return;
   }
@@ -69,13 +52,13 @@ document.querySelectorAll('[data-newsletter]').forEach((card) => {
     e.preventDefault();
     const email = input.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      msg.textContent = getMsg('data-msg-invalid', 'That email address does not look right — check it and try again.');
+      msg.textContent = 'That email address does not look right — check it and try again.';
       return;
     }
     const action = card.getAttribute('data-action') || '';
     const entry = card.getAttribute('data-entry') || '';
     if (!action || !entry) {
-      msg.textContent = getMsg('data-msg-closed', 'Signups are not open yet — check back soon.');
+      msg.textContent = 'Signups are not open yet — check back soon.';
       return;
     }
     const body = new URLSearchParams();
@@ -83,11 +66,11 @@ document.querySelectorAll('[data-newsletter]').forEach((card) => {
     fetch(action, { method: 'POST', mode: 'no-cors', body })
       .then(() => {
         localStorage.setItem('nl-subscribed', '1');
-        msg.textContent = getMsg('data-msg-success', 'You are in — watch your inbox for the next new tool.');
+        msg.textContent = 'You are in — watch your inbox for the next new tool.';
         form.style.display = 'none';
       })
       .catch(() => {
-        msg.textContent = getMsg('data-msg-error', 'Something went wrong sending that — please try again.');
+        msg.textContent = 'Something went wrong sending that — please try again.';
       });
   });
 });
