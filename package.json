@@ -1,1 +1,1 @@
-{"dependencies":{"@astrojs/sitemap":"^2.0.2","astro":"^4.16.0","sitemap":"7.1.1"},"name":"tools-ldtiger-site","private":true,"scripts":{"build":"astro build","dev":"astro dev","preview":"astro preview"},"type":"module","version":"0.1.0"}
+{"dependencies":{"@astrojs/sitemap":"^2.0.2","astro":"^4.16.0","sitemap":"7.1.1"},"name":"tools-ldtiger-site","private":true,"scripts":{"build":"astro build","dev":"astro dev","preview":"astro preview","test":"node --experimental-strip-types --test tests/*.test.ts"},"type":"module","version":"0.1.0"}
