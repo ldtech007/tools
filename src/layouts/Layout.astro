@@ -1,374 +1,54 @@
 ---
 import '../styles.css';
-import {
-  COPY,
-  LOCALE_META,
-  SUPPORTED_LOCALES,
-  getLocalizedPath,
-  type Locale,
-} from '../i18n/index.ts';
-import {
-  SITE_URL,
-  getLiveTools,
-  getActiveCategories,
-  getToolsByCategory,
-  buildSearchIndex,
-} from '../data/tools.ts';
 
 interface Props {
   title: string;
   description: string;
-  path: string; // base path without locale prefix, e.g. '/' or '/subtitle-converter/'
-  locale?: Locale;
-  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  path: string; // canonical path, e.g. '/subtitle-converter/'
 }
-const { title, description, path, locale = 'en', jsonLd } = Astro.props;
-const site = SITE_URL;
-const t = COPY[locale];
-const meta = LOCALE_META[locale];
-
-const enPath = getLocalizedPath(path, 'en');
-const currentPath = getLocalizedPath(path, locale);
-const canonical = `${site}${currentPath}`;
-const homePath = getLocalizedPath('/', locale);
-
-const localePaths = Object.fromEntries(
-  SUPPORTED_LOCALES.map((loc) => [loc, getLocalizedPath(path, loc)])
-) as Record<Locale, string>;
-
-const liveTools = getLiveTools();
-const activeCategories = getActiveCategories();
-const searchIndex = buildSearchIndex(locale, getLocalizedPath);
-
-const searchPlaceholder = t.layout.searchPlaceholder;
-const searchButtonLabel = t.layout.searchButtonLabel;
-const searchEmptyText = t.layout.searchEmptyText;
-
-const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const { title, description, path } = Astro.props;
+const site = 'https://tools.ldtiger.com';
+const canonical = `${site}${path}`;
 ---
 <!DOCTYPE html>
-<html lang={t.htmlLang} dir={meta.dir}>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="sitemap" href="/sitemap-index.xml" />
   <link rel="canonical" href={canonical} />
-  {SUPPORTED_LOCALES.map((loc) => (
-    <link rel="alternate" hreflang={LOCALE_META[loc].hreflang} href={`${site}${localePaths[loc]}`} />
-  ))}
-  <link rel="alternate" hreflang="x-default" href={`${site}${enPath}`} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
   <meta property="og:url" content={canonical} />
-  <meta property="og:locale" content={t.ogLocale} />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
-  {jsonLdList.map((schema) => (
-    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
-  ))}
-  <script is:inline>
-    (function () {
-      try {
-        var theme = localStorage.getItem('theme-pref');
-        if (theme === 'light' || theme === 'dark') {
-          document.documentElement.setAttribute('data-theme', theme);
-        }
-      } catch (e) {}
-    })();
-  </script>
-  <script is:inline define:vars={{ locale, localePaths }}>
-    (function () {
-      try {
-        if (locale !== 'en') return;
-        var pref = localStorage.getItem('lang-pref');
-        if (pref === 'en') return;
-        if (pref && localePaths[pref]) {
-          location.replace(localePaths[pref] + location.search + location.hash);
-          return;
-        }
-        var langs = (navigator.languages && navigator.languages.length)
-          ? navigator.languages
-          : [navigator.language || ''];
-        var matched = 'en';
-        for (var i = 0; i < langs.length; i++) {
-          var l = String(langs[i] || '').toLowerCase();
-          if (!l) continue;
-          if (
-            l.indexOf('zh-tw') === 0 ||
-            l.indexOf('zh-hk') === 0 ||
-            l.indexOf('zh-mo') === 0 ||
-            l.indexOf('zh-hant') === 0
-          ) {
-            matched = 'zh-tw';
-            break;
-          }
-          if (l.indexOf('zh') === 0) { matched = 'zh'; break; }
-          if (l.indexOf('ja') === 0) { matched = 'ja'; break; }
-          if (l.indexOf('ko') === 0) { matched = 'ko'; break; }
-          if (l.indexOf('es') === 0) { matched = 'es'; break; }
-          if (l.indexOf('fr') === 0) { matched = 'fr'; break; }
-          if (l.indexOf('de') === 0) { matched = 'de'; break; }
-          if (l.indexOf('pt') === 0) { matched = 'pt'; break; }
-          if (l.indexOf('ru') === 0) { matched = 'ru'; break; }
-          if (l.indexOf('ar') === 0) { matched = 'ar'; break; }
-          if (l.indexOf('vi') === 0) { matched = 'vi'; break; }
-          if (l.indexOf('en') === 0) { matched = 'en'; break; }
-        }
-        if (matched !== 'en' && localePaths[matched]) {
-          location.replace(localePaths[matched] + location.search + location.hash);
-        }
-      } catch (e) {}
-    })();
-  </script>
 </head>
 <body>
-  <div class="site-head-wrap">
-    <header class="site-head">
-      <a class="wordmark" href={homePath}>
-        <span class="wordmark-badge" aria-hidden="true">t</span>
-        tools<span class="dot">.</span>ldtiger
-      </a>
-      <nav aria-label="Primary">
-        {liveTools.length <= 5 ? (
-          liveTools.map((tool) => (
-            <a class="nav-cat-link" href={getLocalizedPath(tool.path, locale)}>{tool.copy[locale].shortName}</a>
-          ))
-        ) : (
-          activeCategories.map((cat) => (
-            <a class="nav-cat-link" href={`${homePath}#cat-${cat.id}`}>{cat.copy[locale].shortLabel}</a>
-          ))
-        )}
-        <button type="button" class="nav-search-btn" id="openCmdKBtn" aria-label={searchButtonLabel}>
-          <span>{searchButtonLabel}</span>
-          <kbd>⌘K</kbd>
-        </button>
-        <button
-          type="button"
-          class="head-icon-btn"
-          id="themeToggleBtn"
-          aria-label={t.layout.toggleThemeLabel}
-          title={t.layout.toggleThemeLabel}
-        >
-          <span id="themeToggleIcon" aria-hidden="true">◐</span>
-        </button>
-        <select
-          class="lang-select"
-          data-lang-switcher
-          aria-label={t.layout.languageLabel}
-          title={t.layout.languageLabel}
-        >
-          {SUPPORTED_LOCALES.map((loc) => (
-            <option value={loc} selected={loc === locale}>
-              {LOCALE_META[loc].nativeName}
-            </option>
-          ))}
-        </select>
-      </nav>
-    </header>
-  </div>
-
+  <header class="site-head">
+    <a class="wordmark" href="/">tools<span>.</span>ldtiger</a>
+    <nav>
+      <a href="/subtitle-converter/">Subtitle Converter</a>
+    </nav>
+  </header>
   <main>
     <slot />
   </main>
-
   <footer class="site-foot">
-    <div class="foot-inner">
-      <div class="foot-cols">
-        {activeCategories.map((cat) => (
-          <div class="foot-col">
-            <h3>{cat.copy[locale].label}</h3>
-            <ul>
-              {getToolsByCategory(cat.id).map((tool) => (
-                <li>
-                  <a href={getLocalizedPath(tool.path, locale)}>{tool.copy[locale].name}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <div class="foot-col">
-          <h3>{t.layout.aboutHeading}</h3>
-          <ul>
-            <li><a href={homePath}>{t.layout.allToolsLabel}</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="foot-bottom">
-        <span>{t.footer}</span>
-        <select
-          class="lang-select"
-          data-lang-switcher
-          aria-label={t.layout.languageLabel}
-          title={t.layout.languageLabel}
-        >
-          {SUPPORTED_LOCALES.map((loc) => (
-            <option value={loc} selected={loc === locale}>
-              {LOCALE_META[loc].nativeName}
-            </option>
-          ))}
-        </select>
-      </div>
+    tools.ldtiger.com — small free tools that run in your browser. Your files stay on your device.
+    <div class="more-apps">
+      <span class="more-apps-title">More apps</span>
+      <a href="https://sublive.ldtiger.com/" rel="noopener">SubLive — live subtitles for any video</a>
+      <a href="https://tmirror.ldtiger.com/" rel="noopener">TMirror — mirror your iPhone to the Tesla screen</a>
+      <a href="https://snapid.ldtiger.com/" rel="noopener">SnapID — passport &amp; ID photos</a>
+      <a href="https://shrinkkit.ldtiger.com/" rel="noopener">ShrinkKit — compress videos on iPhone</a>
+      <a href="https://airplayx.ldtiger.com/" rel="noopener">Screen Mirroring: Browser Cast — mirror iPhone to any browser</a>
+      <a href="https://finderx.ldtiger.com/" rel="noopener">FinderX — right-click new file on Mac Finder</a>
+      <a href="https://studfinder.ldtiger.com/" rel="noopener">Stud Finder — find studs &amp; metal in walls</a>
     </div>
   </footer>
-
-  <div class="cmdk-backdrop" id="cmdkModal" role="dialog" aria-modal="true" aria-label={searchButtonLabel}>
-    <div class="cmdk-dialog">
-      <div class="cmdk-head">
-        <input type="text" id="cmdkInput" placeholder={searchPlaceholder} autocomplete="off" />
-        <button type="button" class="cmdk-esc" id="cmdkClose">ESC</button>
-      </div>
-      <div class="cmdk-list" id="cmdkList"></div>
-    </div>
-  </div>
-
-  <script is:inline define:vars={{ searchIndex, searchEmptyText, localePaths }}>
-    (function () {
-      var themeBtn = document.getElementById('themeToggleBtn');
-      var themeIcon = document.getElementById('themeToggleIcon');
-      function isDarkNow() {
-        var attr = document.documentElement.getAttribute('data-theme');
-        if (attr === 'dark') return true;
-        if (attr === 'light') return false;
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-      function syncThemeIcon() {
-        if (themeIcon) themeIcon.textContent = isDarkNow() ? '☀️' : '🌙';
-      }
-      syncThemeIcon();
-      if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-          var next = isDarkNow() ? 'light' : 'dark';
-          document.documentElement.setAttribute('data-theme', next);
-          try { localStorage.setItem('theme-pref', next); } catch (e) {}
-          syncThemeIcon();
-        });
-      }
-
-      document.querySelectorAll('[data-lang-switcher]').forEach(function (sel) {
-        sel.addEventListener('change', function () {
-          var nextLoc = sel.value;
-          try {
-            localStorage.setItem('lang-pref', nextLoc);
-          } catch (e) {}
-          if (localePaths[nextLoc]) {
-            location.href = localePaths[nextLoc] + location.search + location.hash;
-          }
-        });
-      });
-
-      var modal = document.getElementById('cmdkModal');
-      var input = document.getElementById('cmdkInput');
-      var list = document.getElementById('cmdkList');
-      var openBtn = document.getElementById('openCmdKBtn');
-      var closeBtn = document.getElementById('cmdkClose');
-      if (!modal || !input || !list) return;
-
-      var activeIdx = 0;
-      var filtered = searchIndex.slice();
-
-      function esc(str) {
-        return String(str || '').replace(/[&<>"']/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c;
-        });
-      }
-
-      function render(q) {
-        var kw = String(q || '').trim().toLowerCase();
-        filtered = !kw
-          ? searchIndex.slice()
-          : searchIndex.filter(function (item) {
-              return item.searchText.indexOf(kw) !== -1;
-            });
-        activeIdx = 0;
-        if (!filtered.length) {
-          list.innerHTML = '<div class="cmdk-empty">' + esc(searchEmptyText) + '</div>';
-          return;
-        }
-        list.innerHTML = filtered
-          .map(function (item, idx) {
-            return (
-              '<a class="cmdk-item' +
-              (idx === 0 ? ' active' : '') +
-              '" href="' +
-              esc(item.path) +
-              '" data-idx="' +
-              idx +
-              '">' +
-              '<div><span class="cmdk-item-title">' +
-              esc(item.name) +
-              '</span><span class="cmdk-item-desc">' +
-              esc(item.description) +
-              '</span></div>' +
-              '<span class="cmdk-item-cat">' +
-              esc(item.categoryLabel) +
-              '</span></a>'
-            );
-          })
-          .join('');
-      }
-
-      function updateActive() {
-        var nodes = list.querySelectorAll('.cmdk-item');
-        nodes.forEach(function (n, idx) {
-          n.classList.toggle('active', idx === activeIdx);
-        });
-      }
-
-      function openModal() {
-        modal.classList.add('open');
-        input.value = '';
-        render('');
-        setTimeout(function () { input.focus(); }, 20);
-      }
-
-      function closeModal() {
-        modal.classList.remove('open');
-      }
-
-      if (openBtn) openBtn.addEventListener('click', openModal);
-      if (closeBtn) closeBtn.addEventListener('click', closeModal);
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) closeModal();
-      });
-      input.addEventListener('input', function (e) {
-        render(e.target.value);
-      });
-      input.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (filtered.length) {
-            activeIdx = (activeIdx + 1) % filtered.length;
-            updateActive();
-          }
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (filtered.length) {
-            activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
-            updateActive();
-          }
-        } else if (e.key === 'Enter') {
-          if (filtered[activeIdx]) {
-            e.preventDefault();
-            location.href = filtered[activeIdx].path;
-          }
-        }
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault();
-          if (modal.classList.contains('open')) closeModal();
-          else openModal();
-        } else if (e.key === 'Escape' && modal.classList.contains('open')) {
-          closeModal();
-        }
-      });
-    })();
-  </script>
 </body>
 </html>
