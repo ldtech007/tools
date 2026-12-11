@@ -44,6 +44,23 @@ const searchPlaceholder = t.layout.searchPlaceholder;
 const searchButtonLabel = t.layout.searchButtonLabel;
 const searchEmptyText = t.layout.searchEmptyText;
 
+const MORE_APPS: Record<Locale, { title: string; anchors: string[] }> = {
+  'en': { title: 'More apps', anchors: ['SubLive — live subtitles for any video', 'TMirror — mirror your iPhone to the Tesla screen', 'SnapID — passport & ID photos', 'ShrinkKit — compress videos on iPhone', 'Screen Mirroring: Browser Cast — mirror iPhone to any browser', 'FinderX — right-click new file on Mac Finder', 'Stud Finder — find studs & metal in walls'] },
+  'zh': { title: '其他 App', anchors: ['SubLive — 任何视频的实时字幕', 'TMirror — 把 iPhone 投到特斯拉屏幕', 'SnapID — 护照与证件照', 'ShrinkKit — 在 iPhone 上压缩视频', 'Screen Mirroring: Browser Cast — 把 iPhone 投到浏览器', 'FinderX — Mac Finder 右键新建文件', 'Stud Finder — 找墙内的立柱与金属'] },
+  'zh-tw': { title: '其他 App', anchors: ['SubLive — 任何影片的即時字幕', 'TMirror — 把 iPhone 投到特斯拉螢幕', 'SnapID — 護照與證件照', 'ShrinkKit — 在 iPhone 上壓縮影片', 'Screen Mirroring: Browser Cast — 把 iPhone 投到瀏覽器', 'FinderX — Mac Finder 右鍵新增檔案', 'Stud Finder — 找牆內的立柱與金屬'] },
+  'ja': { title: '他のアプリ', anchors: ['SubLive — あらゆる動画にリアルタイム字幕', 'TMirror — iPhoneをTeslaの画面にミラーリング', 'SnapID — パスポート・証明写真', 'ShrinkKit — iPhoneで動画を圧縮', 'Screen Mirroring: Browser Cast — iPhoneをブラウザにミラーリング', 'FinderX — Mac Finderで右クリック新規ファイル', 'Stud Finder — 壁の中の柱と金属を探す'] },
+  'ko': { title: '다른 앱', anchors: ['SubLive — 모든 동영상에 실시간 자막', 'TMirror — iPhone을 Tesla 화면에 미러링', 'SnapID — 여권·증명사진', 'ShrinkKit — iPhone에서 동영상 압축', 'Screen Mirroring: Browser Cast — iPhone을 브라우저에 미러링', 'FinderX — Mac Finder 우클릭 새 파일', 'Stud Finder — 벽 속 기둥과 금속 찾기'] },
+  'es': { title: 'Más apps', anchors: ['SubLive — subtítulos en vivo para cualquier vídeo', 'TMirror — refleja tu iPhone en la pantalla del Tesla', 'SnapID — fotos de pasaporte e ID', 'ShrinkKit — comprime vídeos en el iPhone', 'Screen Mirroring: Browser Cast — refleja el iPhone en cualquier navegador', 'FinderX — archivo nuevo con clic derecho en Mac Finder', 'Stud Finder — encuentra montantes y metal en paredes'] },
+  'fr': { title: 'Autres apps', anchors: ['SubLive — sous-titres en direct pour toute vidéo', 'TMirror — affichez votre iPhone sur l\'écran Tesla', 'SnapID — photos de passeport et d\'identité', 'ShrinkKit — compressez des vidéos sur iPhone', 'Screen Mirroring: Browser Cast — affichez l\'iPhone dans un navigateur', 'FinderX — nouveau fichier au clic droit dans le Finder Mac', 'Stud Finder — trouvez montants et métal dans les murs'] },
+  'de': { title: 'Weitere Apps', anchors: ['SubLive — Live-Untertitel für jedes Video', 'TMirror — iPhone auf den Tesla-Bildschirm spiegeln', 'SnapID — Pass- & Ausweisfotos', 'ShrinkKit — Videos auf dem iPhone komprimieren', 'Screen Mirroring: Browser Cast — iPhone in jeden Browser spiegeln', 'FinderX — neue Datei per Rechtsklick im Mac Finder', 'Stud Finder — Ständer & Metall in Wänden finden'] },
+  'pt': { title: 'Mais apps', anchors: ['SubLive — legendas ao vivo para qualquer vídeo', 'TMirror — espelhe seu iPhone na tela do Tesla', 'SnapID — fotos de passaporte e documento', 'ShrinkKit — comprima vídeos no iPhone', 'Screen Mirroring: Browser Cast — espelhe o iPhone em qualquer navegador', 'FinderX — novo arquivo com clique direito no Finder do Mac', 'Stud Finder — encontre montantes e metal nas paredes'] },
+  'ru': { title: 'Другие приложения', anchors: ['SubLive — живые субтитры для любого видео', 'TMirror — зеркальте iPhone на экран Tesla', 'SnapID — фото на паспорт и документы', 'ShrinkKit — сжимайте видео на iPhone', 'Screen Mirroring: Browser Cast — зеркальте iPhone в любой браузер', 'FinderX — новый файл правым кликом в Mac Finder', 'Stud Finder — находите стойки и металл в стенах'] },
+  'ar': { title: 'تطبيقات أخرى', anchors: ['SubLive — ترجمة فورية لأي فيديو', 'TMirror — اعرض iPhone على شاشة Tesla', 'SnapID — صور جواز السفر والهوية', 'ShrinkKit — اضغط الفيديوهات على iPhone', 'Screen Mirroring: Browser Cast — اعرض iPhone في أي متصفح', 'FinderX — ملف جديد بالنقر الأيمن في Mac Finder', 'Stud Finder — اعثر على الأعمدة والمعدن في الجدران'] },
+  'vi': { title: 'Ứng dụng khác', anchors: ['SubLive — phụ đề trực tiếp cho mọi video', 'TMirror — chiếu iPhone lên màn hình Tesla', 'SnapID — ảnh hộ chiếu & thẻ căn cước', 'ShrinkKit — nén video trên iPhone', 'Screen Mirroring: Browser Cast — chiếu iPhone lên trình duyệt', 'FinderX — tạo tệp mới bằng chuột phải trong Mac Finder', 'Stud Finder — tìm trụ và kim loại trong tường'] },
+};
+const MORE_APPS_PREFIX: Partial<Record<Locale, string>> = { zh: '/zh-cn', 'zh-tw': '/zh-tw', ja: '/ja', ko: '/ko', es: '/es', fr: '/fr', de: '/de', pt: '/pt-br' };
+const moreAppsPrefix = MORE_APPS_PREFIX[locale] ?? '';
+const moreApps = MORE_APPS[locale];
 const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!DOCTYPE html>
@@ -197,6 +214,16 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
             <li><a href={homePath}>{t.layout.allToolsLabel}</a></li>
           </ul>
         </div>
+      </div>
+      <div class="more-apps">
+        <span class="more-apps-title">{moreApps.title}</span>
+          <a href={`https://sublive.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[0]}</a>
+          <a href={`https://tmirror.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[1]}</a>
+          <a href={`https://snapid.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[2]}</a>
+          <a href={`https://shrinkkit.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[3]}</a>
+          <a href={`https://airplayx.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[4]}</a>
+          <a href={`https://finderx.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[5]}</a>
+          <a href={`https://studfinder.ldtiger.com${moreAppsPrefix}/`} rel="noopener">{moreApps.anchors[6]}</a>
       </div>
       <div class="foot-bottom">
         <span>{t.footer}</span>
