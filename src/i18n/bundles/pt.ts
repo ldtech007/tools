@@ -35,7 +35,7 @@ export const pt: LocaleBundle = {
     home: {
       title: 'Ferramentas online gratuitas no navegador — ldtiger Tools',
       description:
-        'Ferramentas leves e gratuitas que rodam 100% no seu navegador: sem upload, sem cadastro e sem instalação. Converta legendas (SRT/VTT/ASS), timestamps Unix e mais.',
+        'Ferramentas gratuitas que rodam no seu navegador: sem upload nem cadastro. Converta legendas (SRT/VTT/ASS), timestamps Unix e mais.',
       pill: 'Grátis · Sem cadastro · Sem upload',
       h1: 'Ferramentas práticas direto no navegador',
       dek: 'Cada ferramenta roda localmente nesta página com JavaScript. Seus arquivos nunca são enviados a um servidor — seguro para materiais privados ou inéditos, sem instalar nada.',
@@ -182,7 +182,7 @@ e converter para VTT ou ASS.
     },
   },
   splitMerge: {
-    title: 'Dividir e juntar legendas grátis (SRT / VTT / ASS) — ldtiger Tools',
+    title: 'Dividir e juntar legendas (SRT/VTT/ASS) — ldtiger Tools',
     description:
       'Divida uma legenda por marcação de tempo ou número de falas (com reset para 00:00:00 e download em ZIP), ou junte vários arquivos SRT, VTT e ASS em um só.',
     pill: 'Grátis · Roda no navegador',
@@ -391,9 +391,9 @@ e converter para VTT ou ASS.
     },
   },
   timestamp: {
-    title: 'Conversor de Timestamp Unix (Epoch para Data e ISO 8601) — ldtiger Tools',
+    title: 'Conversor Unix Timestamp e ISO 8601 — ldtiger Tools',
     description:
-      'Conversor de timestamp Unix gratuito no navegador. Detecta automaticamente timestamps de 10/13/16/19 dígitos e datas ISO 8601 entre UTC e fusos horários globais.',
+      'Conversor de timestamp Unix gratuito no navegador. Detecta timestamps de 10/13/16/19 dígitos e datas ISO 8601 entre UTC e fusos horários.',
     pill: '100% local no navegador · Detecta seg / ms / μs / ns',
     h1: 'Conversor de Timestamp Unix',
     dek: 'Converta timestamps Unix Epoch para datas legíveis e vice-versa na hora. Cole qualquer timestamp de 10/13/16/19 dígitos ou uma data ISO 8601.',
