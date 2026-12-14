@@ -35,7 +35,7 @@ export const de: LocaleBundle = {
     home: {
       title: 'Kostenlose Online-Tools direkt im Browser — ldtiger Tools',
       description:
-        'Kleine, kostenlose Tools komplett im Browser: kein Upload, keine Registrierung, keine Installation. Untertitel (SRT/VTT/ASS) konvertieren, Unix-Zeitstempel umrechnen und mehr.',
+        'Kostenlose Tools komplett im Browser: kein Upload, keine Registrierung. Untertitel (SRT/VTT/ASS) konvertieren, Unix-Zeitstempel umrechnen und mehr.',
       pill: 'Kostenlos · Ohne Anmeldung · Kein Upload',
       h1: 'Praktische Tools, direkt im Browser erledigt',
       dek: 'Jedes Tool läuft lokal auf dieser Seite mit JavaScript. Ihre Dateien werden niemals auf einen Server hochgeladen — ideal für private oder unveröffentlichte Projekte.',
@@ -49,7 +49,7 @@ export const de: LocaleBundle = {
       categoriesAriaLabel: 'Tool-Kategorien',
     },
     converter: {
-      title: 'Kostenloser Untertitel-Konverter: SRT, VTT & ASS — ldtiger Tools',
+      title: 'Untertitel-Konverter: SRT, VTT & ASS — ldtiger Tools',
       description:
         'SRT-, VTT- und ASS-Untertitel kostenlos im Browser umwandeln. Timing verschieben, FPS anpassen, Vorschau prüfen und herunterladen — komplett lokal.',
       pill: 'Kostenlos · Läuft im Browser',
@@ -391,7 +391,7 @@ und konvertieren Sie nach VTT oder ASS.
     },
   },
   timestamp: {
-    title: 'Unix-Zeitstempel-Konverter (Epoch zu Datum & ISO 8601) — ldtiger Tools',
+    title: 'Unix-Zeitstempel-Konverter & ISO 8601 — ldtiger Tools',
     description:
       'Kostenloser Unix-Zeitstempel-Konverter im Browser. Erkennt automatisch 10/13/16/19-stellige Zeitstempel und ISO-8601-Daten über alle Zeitzonen.',
     pill: '100 % lokal im Browser · Erkennt s / ms / μs / ns',
