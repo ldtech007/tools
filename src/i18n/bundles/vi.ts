@@ -35,7 +35,7 @@ export const vi: LocaleBundle = {
     home: {
       title: 'Công cụ trực tuyến miễn phí trên trình duyệt — ldtiger Tools',
       description:
-        'Các công cụ nhỏ gọn, miễn phí, chạy hoàn toàn trên trình duyệt: không tải tệp lên máy chủ, không đăng ký, không cài đặt. Chuyển đổi phụ đề (SRT/VTT/ASS), Unix timestamp và hơn thế nữa.',
+        'Công cụ miễn phí chạy trên trình duyệt: không tải tệp lên máy chủ, không đăng ký. Chuyển đổi phụ đề (SRT/VTT/ASS), Unix timestamp và hơn nữa.',
       pill: 'Miễn phí · Không cần tài khoản · Xử lý tại máy',
       h1: 'Công cụ gọn nhẹ, xử lý ngay trên trình duyệt',
       dek: 'Mọi công cụ đều chạy trực tiếp bằng JavaScript trên trang này. Tệp của bạn không bao giờ bị tải lên máy chủ — an toàn tuyệt đối cho tư liệu riêng tư hoặc chưa phát hành.',
@@ -182,7 +182,7 @@ và chuyển sang VTT hoặc ASS.
     },
   },
   splitMerge: {
-    title: 'Tách & Ghép phụ đề miễn phí (SRT / VTT / ASS) — ldtiger Tools',
+    title: 'Tách & Ghép phụ đề (SRT/VTT/ASS) — ldtiger Tools',
     description:
       'Tách tệp phụ đề theo mốc thời gian hoặc số dòng (hỗ trợ đặt lại Phần 2 về 00:00:00 và tải ZIP), hoặc ghép nhiều tệp SRT, VTT, ASS thành một.',
     pill: 'Miễn phí · Chạy trên trình duyệt',
@@ -391,7 +391,7 @@ và chuyển sang VTT hoặc ASS.
     },
   },
   timestamp: {
-    title: 'Chuyển đổi Unix Timestamp (Epoch sang Ngày & ISO 8601) — ldtiger Tools',
+    title: 'Chuyển đổi Unix Timestamp & ISO 8601 — ldtiger Tools',
     description:
       'Công cụ chuyển đổi Unix timestamp miễn phí trên trình duyệt. Tự nhận diện timestamp 10/13/16/19 chữ số và ngày ISO 8601 qua nhiều múi giờ.',
     pill: '100% tại trình duyệt · Tự nhận diện giây / ms / μs / ns',
