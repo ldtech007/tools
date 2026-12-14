@@ -182,7 +182,7 @@ export const ar: LocaleBundle = {
     },
   },
   splitMerge: {
-    title: 'تقسيم ودمج ملفات الترجمة مجاناً (SRT / VTT / ASS) — ldtiger Tools',
+    title: 'تقسيم ودمج ملفات الترجمة (SRT/VTT/ASS) — ldtiger Tools',
     description:
       'قسّم ملف الترجمة عند توقيت محدد أو كل N سطر (مع تصفير توقيت الجزء الثاني وتنزيل ZIP)، أو ادمج عدة ملفات SRT و VTT و ASS في ملف واحد.',
     pill: 'أداة مجانية · تعمل في متصفحك',
@@ -391,7 +391,7 @@ export const ar: LocaleBundle = {
     },
   },
   timestamp: {
-    title: 'محوّل الطابع الزمني Unix (إلى تاريخ و ISO 8601) — ldtiger Tools',
+    title: 'محوّل الطابع الزمني Unix وISO 8601 — ldtiger Tools',
     description:
       'محوّل Unix Timestamp مجاني في متصفحك. يتعرّف تلقائياً على طوابع 10/13/16/19 رقماً وتواريخ ISO 8601 عبر المناطق الزمنية العالمية.',
     pill: '100% محلي في المتصفح · كشف تلقائي ث / ملي / ميكرو / نانو',
