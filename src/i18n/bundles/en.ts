@@ -35,7 +35,7 @@ export const en: LocaleBundle = {
     home: {
       title: 'Free Online Tools That Run in Your Browser — ldtiger Tools',
       description:
-        'Small, free online tools that run entirely in your browser — no uploads, no sign-up, no installs. Convert subtitles (SRT/VTT/ASS), convert Unix timestamps, and more.',
+        'Free online tools that run in your browser — no uploads, no sign-up. Convert subtitles (SRT/VTT/ASS), Unix timestamps, and more.',
       pill: 'Free · No sign-up · Nothing uploaded',
       h1: 'Small tools, done in your browser',
       dek: 'Every tool here runs on this page with JavaScript. Your files are never uploaded to a server, so they are safe for private and unreleased work — and there is nothing to install.',
@@ -189,7 +189,7 @@ and converting to VTT or ASS.
   splitMerge: {
     title: 'Free Subtitle Split & Merge Tool — ldtiger Tools',
     description:
-      'Split a subtitle file at a timestamp or into parts of N cues (with optional Part 2 timestamp reset and ZIP download), or merge several SRT, VTT or ASS files into one — free, in your browser.',
+      'Split subtitles at a timestamp or into parts of N cues (Part 2 reset, ZIP download), or merge SRT, VTT or ASS files into one — free in your browser.',
     pill: 'Free tool · Runs in your browser',
     h1: 'Subtitle Split & Merge',
     dek: 'Split one subtitle file into parts — at a timestamp, or into chunks of N cues — or merge several files into one, sorted by time. Everything happens on this page; your files are never uploaded.',
@@ -305,7 +305,7 @@ and converting to VTT or ASS.
   bilingual: {
     title: 'Free Bilingual Subtitle Merger — ldtiger Tools',
     description:
-      'Merge two subtitle files (any two languages) with 1-to-many overlap matching, secondary timing shift, dual-style ASS formatting, and live on-screen preview. Free, in your browser.',
+      'Merge two subtitle files in any languages with 1-to-many matching, timing shift, dual-style ASS and live preview. Free, in your browser.',
     pill: 'Free tool · Runs in your browser',
     h1: 'Bilingual Subtitle Merger',
     dek: 'Pair two subtitle files — Chinese and English, Japanese and English, Korean and English, any two languages — with 1-to-many matching, timing offset, dual-style ASS output, and live visual preview.',
@@ -410,9 +410,9 @@ and converting to VTT or ASS.
     },
   },
   timestamp: {
-    title: 'Unix Timestamp Converter (Epoch to Date & ISO 8601) — ldtiger Tools',
+    title: 'Unix Timestamp Converter & ISO 8601 — ldtiger Tools',
     description:
-      'Free online Unix timestamp converter running locally in your browser. Auto-detects 10/13/16/19-digit epoch timestamps and ISO 8601 dates across UTC, Asia/Shanghai, New York, and local timezones.',
+      'Free Unix timestamp converter in your browser. Auto-detects 10/13/16/19-digit epoch timestamps and ISO 8601 dates across UTC and local timezones.',
     pill: '100% local in browser · Auto-detects sec / ms / μs / ns',
     h1: 'Unix Timestamp Converter',
     dek: 'Convert Unix epoch timestamps to human-readable dates and back instantly. Paste any 10/13/16/19-digit timestamp or ISO 8601 date string.',
