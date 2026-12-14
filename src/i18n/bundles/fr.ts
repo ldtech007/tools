@@ -33,9 +33,9 @@ export const fr: LocaleBundle = {
       error: 'Une erreur s’est produite — veuillez réessayer.',
     },
     home: {
-      title: 'Outils en ligne gratuits dans votre navigateur — ldtiger Tools',
+      title: 'Outils en ligne gratuits dans le navigateur — ldtiger Tools',
       description:
-        'Des outils rapides et gratuits qui tournent entièrement dans votre navigateur : aucun envoi de fichier, aucune inscription, rien à installer. Sous-titres (SRT/VTT/ASS), timestamp Unix et plus.',
+        'Des outils gratuits dans votre navigateur : aucun envoi de fichier, aucune inscription. Sous-titres (SRT/VTT/ASS), timestamp Unix et plus.',
       pill: 'Gratuit · Sans inscription · Traitement local',
       h1: 'Des outils pratiques, directement dans votre navigateur',
       dek: 'Chaque outil s’exécute localement sur cette page via JavaScript. Vos fichiers ne sont jamais envoyés sur un serveur — idéal pour vos projets privés ou confidentiels, sans rien installer.',
@@ -49,9 +49,9 @@ export const fr: LocaleBundle = {
       categoriesAriaLabel: 'Catégories d’outils',
     },
     converter: {
-      title: 'Convertisseur de sous-titres gratuit : SRT, VTT et ASS — ldtiger Tools',
+      title: 'Convertisseur de sous-titres SRT/VTT/ASS — ldtiger Tools',
       description:
-        'Convertissez vos sous-titres SRT, VTT et ASS gratuitement dans votre navigateur. Décalez les timings, ajustez les FPS, prévisualisez et téléchargez sans aucun envoi.',
+        'Convertissez vos sous-titres SRT, VTT et ASS gratuitement dans le navigateur. Décalez les timings, ajustez les FPS et téléchargez sans envoi.',
       pill: 'Outil gratuit · 100 % navigateur',
       h1: 'Convertisseur de sous-titres',
       dek: 'Convertissez vos fichiers SRT, VTT et ASS, décalez la synchronisation si les sous-titres dérivent et téléchargez le résultat. Tout se passe ici, sans envoi vers un serveur.',
@@ -184,7 +184,7 @@ et de convertir en VTT ou ASS.
   splitMerge: {
     title: 'Couper et fusionner des sous-titres gratuit — ldtiger Tools',
     description:
-      'Découpez un fichier de sous-titres à un horodatage ou toutes les N répliques (avec remise à 00:00:00 et export ZIP), ou fusionnez plusieurs fichiers SRT, VTT, ASS.',
+      'Découpez des sous-titres à un horodatage ou toutes les N répliques (remise à 00:00:00 et ZIP), ou fusionnez plusieurs fichiers SRT, VTT, ASS.',
     pill: 'Outil gratuit · 100 % navigateur',
     h1: 'Couper & fusionner des sous-titres',
     dek: 'Découpez un fichier de sous-titres selon un horodatage ou un nombre de répliques, ou fusionnez plusieurs pistes en un seul fichier trié chronologiquement.',
@@ -391,7 +391,7 @@ et de convertir en VTT ou ASS.
     },
   },
   timestamp: {
-    title: 'Convertisseur de Timestamp Unix (Epoch, Date & ISO 8601) — ldtiger Tools',
+    title: 'Convertisseur Timestamp Unix & ISO 8601 — ldtiger Tools',
     description:
       'Convertisseur de timestamp Unix gratuit dans votre navigateur. Détection automatique 10/13/16/19 chiffres et dates ISO 8601 sur tous les fuseaux horaires.',
     pill: '100 % local · Détection auto sec / ms / μs / ns',
