@@ -33,9 +33,9 @@ export const es: LocaleBundle = {
       error: 'Algo salió mal al enviar — inténtalo de nuevo.',
     },
     home: {
-      title: 'Herramientas online gratuitas en tu navegador — ldtiger Tools',
+      title: 'Herramientas online gratis en tu navegador — ldtiger Tools',
       description:
-        'Herramientas ligeras y gratuitas que funcionan íntegramente en tu navegador: sin subir archivos, sin registro y sin instalaciones. Convierte subtítulos (SRT/VTT/ASS), marcas Unix y más.',
+        'Herramientas gratuitas en tu navegador: sin subir archivos ni registro. Convierte subtítulos (SRT/VTT/ASS), marcas de tiempo Unix y más.',
       pill: 'Gratis · Sin registro · Sin subir archivos',
       h1: 'Herramientas prácticas directo en tu navegador',
       dek: 'Cada herramienta funciona en esta misma página con JavaScript. Tus archivos nunca se suben a ningún servidor, así que son seguras incluso para material privado o inédito — y no hay nada que instalar.',
@@ -49,9 +49,9 @@ export const es: LocaleBundle = {
       categoriesAriaLabel: 'Categorías de herramientas',
     },
     converter: {
-      title: 'Conversor de subtítulos gratuito: SRT, VTT y ASS — ldtiger Tools',
+      title: 'Conversor de subtítulos: SRT, VTT y ASS — ldtiger Tools',
       description:
-        'Convierte subtítulos SRT, VTT y ASS gratis en tu navegador. Ajusta el desfase de tiempo, cambia los FPS, previsualiza y descarga. Tu archivo nunca sale de tu dispositivo.',
+        'Convierte subtítulos SRT, VTT y ASS gratis en tu navegador. Ajusta el desfase, cambia los FPS, previsualiza y descarga sin subir tu archivo.',
       pill: 'Herramienta gratuita · En tu navegador',
       h1: 'Conversor de subtítulos',
       dek: 'Convierte archivos de subtítulos SRT, VTT y ASS, corrige el desfase temporal si se adelantan o atrasan y descarga el resultado. Todo ocurre en esta página: tu archivo nunca se sube a un servidor.',
@@ -187,9 +187,9 @@ y convertirlo a VTT o ASS.
     },
   },
   splitMerge: {
-    title: 'Dividir y unir subtítulos gratis (SRT / VTT / ASS) — ldtiger Tools',
+    title: 'Dividir y unir subtítulos (SRT/VTT/ASS) — ldtiger Tools',
     description:
-      'Divide un archivo de subtítulos por marca de tiempo o número de líneas (con reinicio a 00:00:00 y descarga en ZIP), o une varios archivos SRT, VTT o ASS en uno solo.',
+      'Divide subtítulos por marca de tiempo o número de líneas (reinicio a 00:00:00 y descarga ZIP), o une varios archivos SRT, VTT o ASS en uno.',
     pill: 'Herramienta gratuita · En tu navegador',
     h1: 'Dividir y unir subtítulos',
     dek: 'Divide un archivo de subtítulos en varias partes —por marca de tiempo o bloques de N líneas— o une varios archivos en uno ordenado cronológicamente. Todo ocurre en tu navegador.',
@@ -400,9 +400,9 @@ y convertirlo a VTT o ASS.
     },
   },
   timestamp: {
-    title: 'Conversor de Timestamp Unix (Epoch a Fecha e ISO 8601) — ldtiger Tools',
+    title: 'Conversor Unix Timestamp e ISO 8601 — ldtiger Tools',
     description:
-      'Conversor de marcas de tiempo Unix gratuito en tu navegador. Detecta automáticamente timestamps de 10/13/16/19 dígitos y fechas ISO 8601 entre UTC, hora local y zonas horarias mundiales.',
+      'Conversor Unix gratuito en tu navegador. Detecta timestamps de 10/13/16/19 dígitos y fechas ISO 8601 entre UTC, hora local y zonas horarias.',
     pill: '100% local en navegador · Detecta seg / ms / μs / ns',
     h1: 'Conversor de Timestamp Unix',
     dek: 'Convierte marcas de tiempo Unix Epoch a fechas legibles y viceversa al instante. Pega cualquier timestamp de 10/13/16/19 dígitos o una fecha ISO 8601.',
