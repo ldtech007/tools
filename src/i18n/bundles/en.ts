@@ -551,9 +551,10 @@ and converting to VTT or ASS.
     videoLabel: 'Video',
     imageLabel: 'Image',
     quotedPrefix: 'Quoted post',
-    copyBtn: 'Copy highest-quality link',
+    copyBtn: 'Copy direct link',
     copiedBtn: 'Copied ✓',
     openOriginalBtn: 'Open original image',
+    downloadBtn: 'Download video',
     downloading: 'Downloading',
     downloadedBtn: 'Downloaded ✓',
     errors: {
@@ -563,7 +564,7 @@ and converting to VTT or ASS.
       downloadFailed: 'In-page download failed, so the download link was opened instead — save the video from that page.',
     },
     privacyNote:
-      'How it works: the post ID from your link is sent to the public FxTwitter / vxTwitter lookup services to find the video file, and the video downloads directly from X (video.twimg.com), or via this site as a relay if your network cannot reach X's CDN. We do not store your links or the video and no X account or sign-in is needed. Only public posts work. Please download for personal use and respect the original creator’s rights.',
+      'How it works: the post ID from your link is sent to the public FxTwitter / vxTwitter lookup services to find the video file, and the video downloads directly from X (video.twimg.com), or via this site as a relay if your network cannot reach X CDN. We do not store your links or the video and no X account or sign-in is needed. Only public posts work. Please download for personal use and respect the original creator’s rights.',
     faqHeading: 'Frequently asked questions',
     faq: [
       {
