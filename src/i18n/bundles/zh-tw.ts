@@ -548,7 +548,7 @@ export const zhTw: LocaleBundle = {
       downloadFailed: '頁面內下載失敗，已改為開啟下載連結，在開啟的頁面儲存影片即可。',
     },
     privacyNote:
-      '運作原理：連結裡的貼文 ID 會傳送給公開的 FxTwitter / vxTwitter 查詢服務來定位影片檔案，影片本身直接從 X（video.twimg.com）下載。我們不會儲存你貼上的連結，也不需要 X 帳號或登入。僅支援公開貼文。下載請自用，並尊重原作者的版權。',
+      '運作原理：連結裡的貼文 ID 會傳送給公開的 FxTwitter / vxTwitter 查詢服務來定位影片檔案，影片直接從 X（video.twimg.com）下載；你的網路連不上 X 的 CDN 時會經本站中轉。我們不會儲存你貼上的連結和影片，也不需要 X 帳號或登入。僅支援公開貼文。下載請自用，並尊重原作者的版權。',
     faqHeading: '常見問題',
     faq: [
       {
