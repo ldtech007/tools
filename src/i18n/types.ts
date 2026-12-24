@@ -374,6 +374,7 @@ export interface XVideoCopy {
   copyBtn: string;
   copiedBtn: string;
   openOriginalBtn: string;
+  downloadBtn: string;
   downloading: string;
   downloadedBtn: string;
   errors: {
