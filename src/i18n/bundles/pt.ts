@@ -540,7 +540,7 @@ e converter para VTT ou ASS.
       downloadFailed: 'O download na página falhou, então o link de download foi aberto — salve o vídeo nessa página.',
     },
     privacyNote:
-      'Como funciona: o ID da publicação no seu link é enviado aos serviços públicos de consulta FxTwitter / vxTwitter para localizar o arquivo de vídeo, e o vídeo em si é baixado diretamente do X (video.twimg.com). Não guardamos seus links e não é preciso conta do X nem login. Apenas publicações públicas funcionam. Baixe para uso pessoal e respeite os direitos do criador original.',
+      'Como funciona: o ID da publicação no seu link é enviado aos serviços públicos de consulta FxTwitter / vxTwitter para localizar o arquivo de vídeo, e o vídeo é baixado diretamente do X (video.twimg.com), ou por este site se sua rede não alcançar o CDN do X. Não guardamos seus links nem o vídeo e não é preciso conta do X nem login. Apenas publicações públicas funcionam. Baixe para uso pessoal e respeite os direitos do criador original.',
     faqHeading: 'Perguntas frequentes',
     faq: [
       {
