@@ -546,7 +546,7 @@ y convertirlo a VTT o ASS.
       badId: 'Eso no parece un enlace de publicación. Pega el enlace completo, p. ej. x.com/usuario/status/1234567890.',
       noMedia: 'Esta publicación no tiene video ni imágenes, o es privada o fue eliminada. Solo se pueden descargar publicaciones públicas.',
       apiFailed: 'La resolución falló. La publicación puede estar eliminada o ser privada, o el servicio de consulta no está disponible temporalmente. Espera un momento e inténtalo de nuevo.',
-      downloadFailed: 'La descarga en la página falló, así que se abrió el enlace directo: haz clic derecho en el video y elige «Guardar video como».',
+      downloadFailed: 'La descarga en la página falló, así que se abrió el enlace de descarga: guarda el video desde esa página.',
     },
     privacyNote:
       'Cómo funciona: el ID de la publicación de tu enlace se envía a los servicios públicos de consulta FxTwitter / vxTwitter para localizar el archivo de video, y el video se descarga directamente desde X (video.twimg.com). No guardamos tus enlaces y no necesitas cuenta de X ni iniciar sesión. Solo funcionan publicaciones públicas. Descarga para uso personal y respeta los derechos del creador original.',
