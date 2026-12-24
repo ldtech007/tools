@@ -13,6 +13,7 @@ import type {
   SiteCopy,
   SplitMergeCopy,
   TimestampCopy,
+  XVideoCopy,
 } from './types.ts';
 import { en } from './bundles/en.ts';
 import { zh } from './bundles/zh.ts';
@@ -39,6 +40,7 @@ export {
   type SplitMergeCopy,
   type BilingualCopy,
   type TimestampCopy,
+  type XVideoCopy,
   type LocaleBundle,
 };
 
@@ -72,3 +74,7 @@ export const BILINGUAL_COPY: Record<Locale, BilingualCopy> = Object.fromEntries(
 export const TIMESTAMP_COPY: Record<Locale, TimestampCopy> = Object.fromEntries(
   SUPPORTED_LOCALES.map((loc) => [loc, BUNDLES[loc].timestamp])
 ) as Record<Locale, TimestampCopy>;
+
+export const X_VIDEO_COPY: Record<Locale, XVideoCopy> = Object.fromEntries(
+  SUPPORTED_LOCALES.map((loc) => [loc, BUNDLES[loc].xVideo])
+) as Record<Locale, XVideoCopy>;
