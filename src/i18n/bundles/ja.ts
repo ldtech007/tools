@@ -527,9 +527,10 @@ VTT や ASS に変換してみてください。
     videoLabel: '動画',
     imageLabel: '画像',
     quotedPrefix: '引用投稿の',
-    copyBtn: '最高画質リンクをコピー',
+    copyBtn: '直接リンクをコピー',
     copiedBtn: 'コピーしました ✓',
     openOriginalBtn: '元の画像を開く',
+    downloadBtn: '動画をダウンロード',
     downloading: 'ダウンロード中',
     downloadedBtn: 'ダウンロード完了 ✓',
     errors: {
