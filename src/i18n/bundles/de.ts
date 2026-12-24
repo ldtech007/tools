@@ -528,9 +528,10 @@ und konvertieren Sie nach VTT oder ASS.
     videoLabel: 'Video',
     imageLabel: 'Bild',
     quotedPrefix: 'Zitierter Beitrag:',
-    copyBtn: 'Link zur höchsten Qualität kopieren',
+    copyBtn: 'Direktlink kopieren',
     copiedBtn: 'Kopiert ✓',
     openOriginalBtn: 'Originalbild öffnen',
+    downloadBtn: 'Video herunterladen',
     downloading: 'Wird heruntergeladen',
     downloadedBtn: 'Heruntergeladen ✓',
     errors: {
