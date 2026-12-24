@@ -23,6 +23,8 @@ test('all supported locales have complete metadata and non-empty copy bundles', 
     assert.ok(b.splitMerge.h1.length > 0, `Missing splitMerge.h1 for ${loc}`);
     assert.ok(b.bilingual.h1.length > 0, `Missing bilingual.h1 for ${loc}`);
     assert.ok(b.timestamp.h1.length > 0, `Missing timestamp.h1 for ${loc}`);
+    assert.ok(b.xVideo.h1.length > 0, `Missing xVideo.h1 for ${loc}`);
+    assert.equal(b.xVideo.faq.length, 4, `xVideo.faq should have 4 entries for ${loc}`);
   }
 });
 
