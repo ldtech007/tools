@@ -549,7 +549,7 @@ y convertirlo a VTT o ASS.
       downloadFailed: 'La descarga en la página falló, así que se abrió el enlace de descarga: guarda el video desde esa página.',
     },
     privacyNote:
-      'Cómo funciona: el ID de la publicación de tu enlace se envía a los servicios públicos de consulta FxTwitter / vxTwitter para localizar el archivo de video, y el video se descarga directamente desde X (video.twimg.com). No guardamos tus enlaces y no necesitas cuenta de X ni iniciar sesión. Solo funcionan publicaciones públicas. Descarga para uso personal y respeta los derechos del creador original.',
+      'Cómo funciona: el ID de la publicación de tu enlace se envía a los servicios públicos de consulta FxTwitter / vxTwitter para localizar el archivo de video, y el video se descarga directamente desde X (video.twimg.com), o a través de este sitio si tu red no puede llegar al CDN de X. No guardamos tus enlaces ni el video y no necesitas cuenta de X ni iniciar sesión. Solo funcionan publicaciones públicas. Descarga para uso personal y respeta los derechos del creador original.',
     faqHeading: 'Preguntas frecuentes',
     faq: [
       {
