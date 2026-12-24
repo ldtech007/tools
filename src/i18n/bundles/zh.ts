@@ -536,9 +536,10 @@ export const zh: LocaleBundle = {
     videoLabel: '视频',
     imageLabel: '图片',
     quotedPrefix: '引用帖的',
-    copyBtn: '复制最高清直链',
+    copyBtn: '复制直链',
     copiedBtn: '已复制 ✓',
     openOriginalBtn: '打开原图',
+    downloadBtn: '下载视频',
     downloading: '下载中',
     downloadedBtn: '已下载 ✓',
     errors: {
