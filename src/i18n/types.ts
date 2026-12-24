@@ -350,9 +350,48 @@ export interface TimestampCopy {
   relatedHeading: string;
 }
 
+export interface XVideoCopy {
+  title: string;
+  description: string;
+  pill: string;
+  h1: string;
+  dek: string;
+  breadcrumbHome: string;
+  breadcrumbCategory: string;
+  breadcrumbCurrent: string;
+  inputLabel: string;
+  inputPlaceholder: string;
+  resolveBtn: string;
+  resolving: string;
+  sampleBtn: string;
+  clearBtn: string;
+  historyLabel: string;
+  /** placeholders: {videos}, {photos} */
+  foundFormat: string;
+  videoLabel: string;
+  imageLabel: string;
+  quotedPrefix: string;
+  copyBtn: string;
+  copiedBtn: string;
+  openOriginalBtn: string;
+  downloading: string;
+  downloadedBtn: string;
+  errors: {
+    badId: string;
+    noMedia: string;
+    apiFailed: string;
+    downloadFailed: string;
+  };
+  privacyNote: string;
+  faqHeading: string;
+  faq: { question: string; answer: string }[];
+  relatedHeading: string;
+}
+
 export interface LocaleBundle {
   site: SiteCopy;
   splitMerge: SplitMergeCopy;
   bilingual: BilingualCopy;
   timestamp: TimestampCopy;
+  xVideo: XVideoCopy;
 }
