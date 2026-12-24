@@ -536,9 +536,10 @@ export const zhTw: LocaleBundle = {
     videoLabel: '影片',
     imageLabel: '圖片',
     quotedPrefix: '引用貼文的',
-    copyBtn: '複製最高畫質直連',
+    copyBtn: '複製直連',
     copiedBtn: '已複製 ✓',
     openOriginalBtn: '開啟原圖',
+    downloadBtn: '下載影片',
     downloading: '下載中',
     downloadedBtn: '已下載 ✓',
     errors: {
