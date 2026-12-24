@@ -35,10 +35,10 @@ export const zhTw: LocaleBundle = {
     home: {
       title: '免費好用的瀏覽器線上工具 — ldtiger 工具箱',
       description:
-        '免費、輕巧的線上小工具，全程在瀏覽器本機執行——免上傳檔案、免註冊、免安裝。支援 SRT/VTT/ASS 字幕轉換與合併、Unix 時間戳轉換等常用工具。',
+        '免費、輕巧的線上小工具，檔案類工具在瀏覽器本機處理、檔案不上傳，免註冊、免安裝。支援 SRT/VTT/ASS 字幕轉換與合併、Unix 時間戳轉換、X 影片下載等常用工具。',
       pill: '免費 · 免登入 · 檔案不上傳',
       h1: '打開瀏覽器就能用的小工具',
-      dek: '這裡的所有工具都在你的瀏覽器本機運作，檔案絕不會上傳到伺服器。無論是未公開的影片素材或私人檔案，都能安心處理，開箱即用，免安裝任何軟體。',
+      dek: '這裡的檔案類工具都在你的瀏覽器本機處理，檔案絕不會上傳到伺服器，未公開的素材和私人檔案都能安心用。開箱即用，免安裝，也不用註冊。',
       allLabel: '全部工具',
       favLabel: '已收藏',
       addFavLabel: '加入收藏',
@@ -514,5 +514,60 @@ export const zhTw: LocaleBundle = {
       },
     ],
     relatedHeading: '更多純本機工具',
+  },
+  xVideo: {
+    title: 'X (Twitter) 影片下載 — 免費儲存 MP4 到本機',
+    description:
+      '下載 X（Twitter）貼文裡的影片，各畫質 MP4 任選，最高 1080p。貼上貼文連結，選畫質即可儲存。免費、免登入，僅支援公開貼文。',
+    pill: '免費 · 免登入 · 公開貼文',
+    h1: 'X (Twitter) 影片下載',
+    dek: '貼上 X（Twitter）貼文連結，就能把貼文內的影片下載為 MP4——所有可用畫質都會列出，從適合轉傳的省流量小檔到完整的 1080p。引用貼文裡的影片和貼文圖片也會一併列出。',
+    breadcrumbHome: '首頁',
+    breadcrumbCategory: '影片工具',
+    breadcrumbCurrent: 'X 影片下載',
+    inputLabel: 'X（Twitter）貼文連結',
+    inputPlaceholder: 'https://x.com/使用者名稱/status/1234567890',
+    resolveBtn: '解析影片',
+    resolving: '解析中…',
+    sampleBtn: '試一下範例貼文',
+    clearBtn: '清除',
+    historyLabel: '最近解析：',
+    foundFormat: '找到 {videos} 支影片、{photos} 張圖片。點畫質按鈕直接下載，最高畫質在最前。',
+    videoLabel: '影片',
+    imageLabel: '圖片',
+    quotedPrefix: '引用貼文的',
+    copyBtn: '複製最高畫質直連',
+    copiedBtn: '已複製 ✓',
+    openOriginalBtn: '開啟原圖',
+    downloading: '下載中',
+    downloadedBtn: '已下載 ✓',
+    errors: {
+      badId: '認不出貼文連結，貼上完整連結試試，形如 x.com/使用者名稱/status/1234567890。',
+      noMedia: '這則貼文沒有影片或圖片，或者貼文是私密/已刪除。只有公開貼文可以下載。',
+      apiFailed: '解析失敗：貼文可能已刪除或私密，也可能是查詢服務暫時無法使用。稍等片刻再試。',
+      downloadFailed: '頁面內下載失敗，已改為開啟直連——在影片上按右鍵選「另存影片」即可儲存。',
+    },
+    privacyNote:
+      '運作原理：連結裡的貼文 ID 會傳送給公開的 FxTwitter / vxTwitter 查詢服務來定位影片檔案，影片本身直接從 X（video.twimg.com）下載。我們不會儲存你貼上的連結，也不需要 X 帳號或登入。僅支援公開貼文。下載請自用，並尊重原作者的版權。',
+    faqHeading: '常見問題',
+    faq: [
+      {
+        question: '怎麼下載 X（Twitter）上的影片？',
+        answer: '複製貼文連結（分享 → 複製連結），貼到上面，選一個畫質，MP4 就直接儲存到你的裝置。不用裝 App，不用 X 帳號，也不用註冊。',
+      },
+      {
+        question: '選哪個畫質好？',
+        answer: '第一個按鈕是這則貼文能提供的最高畫質，最高 1080p，每個選項旁都標了預估檔案大小。只是想轉傳到聊天室的話，選小一點的檔位更省流量。',
+      },
+      {
+        question: '為什麼提示貼文沒有影片？',
+        answer: '只有公開貼文能解析。私密帳號、已刪除的貼文、純文字貼文都不行。如果影片在引用貼文裡，這裡也會一併列出。',
+      },
+      {
+        question: '下載 X 上的影片合規嗎？',
+        answer: '下載下來自己離線看一般沒問題，但影片版權仍歸原作者。不要未經許可轉載或商用。',
+      },
+    ],
+    relatedHeading: '更多免費工具',
   },
 };
