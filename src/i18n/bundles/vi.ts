@@ -537,7 +537,7 @@ và chuyển sang VTT hoặc ASS.
       badId: 'Đây không giống liên kết bài đăng. Hãy dán liên kết đầy đủ, ví dụ x.com/tên_người_dùng/status/1234567890.',
       noMedia: 'Bài đăng này không có video hay ảnh — hoặc là bài riêng tư/đã bị xóa. Chỉ tải được bài đăng công khai.',
       apiFailed: 'Phân tích thất bại. Bài đăng có thể đã bị xóa hoặc ở chế độ riêng tư, hoặc dịch vụ tra cứu tạm thời không khả dụng. Hãy đợi một lát rồi thử lại.',
-      downloadFailed: 'Tải trong trang thất bại nên liên kết trực tiếp đã được mở — nhấp chuột phải vào video và chọn “Lưu video thành”.',
+      downloadFailed: 'Tải trong trang thất bại nên liên kết tải xuống đã được mở — hãy lưu video từ trang đó.',
     },
     privacyNote:
       'Cách hoạt động: ID bài đăng trong liên kết của bạn được gửi tới dịch vụ tra cứu công khai FxTwitter / vxTwitter để tìm tệp video, còn video được tải trực tiếp từ X (video.twimg.com). Chúng tôi không lưu liên kết của bạn và không cần tài khoản X hay đăng nhập. Chỉ bài đăng công khai mới hoạt động. Hãy tải cho mục đích cá nhân và tôn trọng quyền của người tạo gốc.',
