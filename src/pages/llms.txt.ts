@@ -12,10 +12,10 @@ export const GET: APIRoute = () => {
   const lines: string[] = [
     '# ldtiger Tools',
     '',
-    '> Free, fast, privacy-first online tools at https://tools.ldtiger.com. Every tool runs 100% locally in the browser—files and inputs are never uploaded to any server.',
+    '> Free, fast, privacy-first online tools at https://tools.ldtiger.com. File tools run 100% locally in the browser—your files are never uploaded to any server. The X video downloader is the exception: it sends the post ID to public FxTwitter/vxTwitter lookup services and downloads the video directly from X.',
     '',
     '## Key Properties',
-    '- Execution: 100% client-side (browser memory only, works offline after load)',
+    '- Execution: file tools are 100% client-side (browser memory only, work offline after load); the X video downloader queries public lookup APIs by post ID and fetches the video from video.twimg.com',
     '- Cost: Free, no sign-up, no daily usage limits',
     `- Languages (${SUPPORTED_LOCALES.length}): ${langSummary}`,
     '',
