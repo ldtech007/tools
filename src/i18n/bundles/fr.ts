@@ -540,7 +540,7 @@ et de convertir en VTT ou ASS.
       downloadFailed: 'Le téléchargement dans la page a échoué, le lien de téléchargement a donc été ouvert : enregistrez la vidéo depuis cette page.',
     },
     privacyNote:
-      'Fonctionnement : l’ID du post contenu dans votre lien est envoyé aux services publics de consultation FxTwitter / vxTwitter pour localiser le fichier vidéo, et la vidéo elle-même se télécharge directement depuis X (video.twimg.com). Nous ne conservons pas vos liens et aucun compte X ni connexion n’est nécessaire. Posts publics uniquement. Téléchargez pour un usage personnel et respectez les droits du créateur.',
+      'Fonctionnement : l’ID du post contenu dans votre lien est envoyé aux services publics de consultation FxTwitter / vxTwitter pour localiser le fichier vidéo, et la vidéo se télécharge directement depuis X (video.twimg.com), ou via ce site si votre réseau ne peut pas joindre le CDN de X. Nous ne conservons ni vos liens ni la vidéo et aucun compte X ni connexion n’est nécessaire. Posts publics uniquement. Téléchargez pour un usage personnel et respectez les droits du créateur.',
     faqHeading: 'Questions fréquentes',
     faq: [
       {
