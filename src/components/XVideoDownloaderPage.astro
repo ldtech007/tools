@@ -352,11 +352,13 @@ const jsonLd = [
       dl.type = 'button';
       dl.className = 'btn btn-grad xv-dlbtn';
       dl.textContent = cfg.downloadBtn || 'Download video';
+      let copyBtnEl: HTMLButtonElement | null = null;
       const paintSelection = () => {
         qbtns.forEach((b, bi) => {
           b.className = (bi === selected ? 'btn btn-grad' : 'btn btn-ghost') + ' xv-qbtn';
           b.setAttribute('aria-pressed', bi === selected ? 'true' : 'false');
         });
+        if (copyBtnEl) copyBtnEl.textContent = cfg.copyBtn || 'Copy direct link';
       };
       v.formats.forEach((f, fi) => {
         const b = document.createElement('button');
@@ -380,14 +382,20 @@ const jsonLd = [
         downloadVideo(f, name, dl, bar);
       };
       const copy = document.createElement('button');
+      copyBtnEl = copy;
       copy.type = 'button';
       copy.className = 'btn btn-ghost xv-qbtn';
       copy.textContent = cfg.copyBtn || 'Copy direct link';
+      let copyTimer: ReturnType<typeof setTimeout> | undefined;
       copy.onclick = async () => {
         const url = v.formats[selected].url;
         try {
           await navigator.clipboard.writeText(url);
           copy.textContent = cfg.copiedBtn || 'Copied ✓';
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            copy.textContent = cfg.copyBtn || 'Copy direct link';
+          }, 2000);
         } catch (e) {
           window.prompt('', url);
         }
