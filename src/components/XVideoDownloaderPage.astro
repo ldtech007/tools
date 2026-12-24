@@ -205,6 +205,44 @@ const jsonLd = [
     return extractFromVx(d);
   }
 
+  // Same-origin relay (functions/api/xdl.ts) for networks that cannot reach
+  // X's CDN (video.twimg.com) directly.
+  function proxyUrl(url: string, filename?: string) {
+    return '/api/xdl?u=' + encodeURIComponent(url) +
+      (filename ? '&name=' + encodeURIComponent(filename) : '');
+  }
+
+  async function fetchBlobWithProgress(
+    url: string,
+    btn: HTMLButtonElement,
+    fill: HTMLElement,
+  ): Promise<Blob> {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const total = Number(r.headers.get('content-length')) || 0;
+    if (!r.body || typeof r.body.getReader !== 'function') {
+      return r.blob();
+    }
+    const reader = r.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        got += value.length;
+      }
+      if (total) fill.style.width = Math.round((got / total) * 100) + '%';
+      btn.textContent =
+        (cfg.downloading || 'Downloading') +
+        ' ' +
+        formatBytes(got) +
+        (total ? ' / ' + formatBytes(total) : '');
+    }
+    return new Blob(chunks as BlobPart[], { type: 'video/mp4' });
+  }
+
   async function downloadVideo(
     format: XVideoFormat,
     filename: string,
@@ -217,27 +255,14 @@ const jsonLd = [
     bar.style.display = 'block';
     const fill = bar.firstElementChild as HTMLElement;
     try {
-      const r = await fetch(format.url);
-      if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
-      const total = Number(r.headers.get('content-length')) || 0;
-      const reader = r.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          got += value.length;
-        }
-        if (total) fill.style.width = Math.round((got / total) * 100) + '%';
-        btn.textContent =
-          (cfg.downloading || 'Downloading') +
-          ' ' +
-          formatBytes(got) +
-          (total ? ' / ' + formatBytes(total) : '');
+      let blob: Blob;
+      try {
+        blob = await fetchBlobWithProgress(format.url, btn, fill);
+      } catch (e) {
+        // Direct CDN unreachable from this network: relay via our own domain.
+        fill.style.width = '0';
+        blob = await fetchBlobWithProgress(proxyUrl(format.url), btn, fill);
       }
-      const blob = new Blob(chunks as BlobPart[], { type: 'video/mp4' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = filename;
@@ -247,7 +272,7 @@ const jsonLd = [
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       btn.textContent = cfg.downloadedBtn || 'Downloaded ✓';
     } catch (e) {
-      window.open(format.url, '_blank', 'noopener');
+      window.open(proxyUrl(format.url, filename), '_blank', 'noopener');
       btn.textContent = old;
       setStatus(cfg.errors?.downloadFailed || '', true);
     } finally {
@@ -302,9 +327,17 @@ const jsonLd = [
       vid.controls = true;
       vid.preload = 'metadata';
       vid.playsInline = true;
-      if (v.thumbnail) vid.poster = v.thumbnail;
-      // Preview with the lowest quality to save bandwidth.
-      vid.src = v.formats[v.formats.length - 1].url;
+      if (v.thumbnail) vid.poster = proxyUrl(v.thumbnail);
+      // Preview with the lowest quality to save bandwidth; if the CDN is
+      // unreachable from this network, retry through the same-origin relay.
+      const previewUrl = v.formats[v.formats.length - 1].url;
+      vid.src = previewUrl;
+      vid.addEventListener('error', () => {
+        if (!vid.dataset.proxied) {
+          vid.dataset.proxied = '1';
+          vid.src = proxyUrl(previewUrl);
+        }
+      }, true);
       card.appendChild(vid);
 
       const bar = el('div', 'xv-progress');
@@ -359,12 +392,18 @@ const jsonLd = [
       const img = document.createElement('img');
       img.className = 'xv-preview';
       img.src = p.url;
+      img.addEventListener('error', () => {
+        if (!img.dataset.proxied) {
+          img.dataset.proxied = '1';
+          img.src = proxyUrl(p.url);
+        }
+      });
       img.loading = 'lazy';
       img.alt = '';
       card.appendChild(img);
       const qs = el('div', 'xv-qualities');
       const a = document.createElement('a');
-      a.href = originalPhotoUrl(p.url);
+      a.href = proxyUrl(originalPhotoUrl(p.url));
       a.target = '_blank';
       a.rel = 'noopener';
       const b = document.createElement('button');
