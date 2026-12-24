@@ -560,7 +560,7 @@ and converting to VTT or ASS.
       badId: 'That does not look like a post link. Paste the full link, e.g. x.com/username/status/1234567890.',
       noMedia: 'This post has no video or image — or it is private or deleted. Only public posts can be downloaded.',
       apiFailed: 'Resolving failed. The post may be deleted or private, or the lookup service is temporarily unavailable. Wait a moment and try again.',
-      downloadFailed: 'In-page download failed, so the direct link was opened instead — right-click the video and choose “Save video as”.',
+      downloadFailed: 'In-page download failed, so the download link was opened instead — save the video from that page.',
     },
     privacyNote:
       'How it works: the post ID from your link is sent to the public FxTwitter / vxTwitter lookup services to find the video file, and the video itself downloads directly from X (video.twimg.com). We do not store your links and no X account or sign-in is needed. Only public posts work. Please download for personal use and respect the original creator’s rights.',
