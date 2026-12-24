@@ -1,0 +1,520 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Subscribe from './Subscribe.astro';
+import { getLocalizedPath, LOCALE_META, type Locale } from '../i18n/index.ts';
+import { X_VIDEO_COPY } from '../i18n/tools/x-video.ts';
+import { SITE_URL, getRelatedTools } from '../data/tools.ts';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = X_VIDEO_COPY[locale];
+const homePath = getLocalizedPath('/', locale);
+const pagePath = '/x-video-downloader/';
+const canonicalUrl = `${SITE_URL}${getLocalizedPath(pagePath, locale)}`;
+const relatedTools = getRelatedTools('x-video-downloader', 3);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: t.h1,
+    description: t.description,
+    url: canonicalUrl,
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any (Web Browser)',
+    inLanguage: LOCALE_META[locale].htmlLang,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    featureList: [
+      'Download X (Twitter) videos as MP4 in every available quality, up to 1080p',
+      'Media from quoted posts is included',
+      'Post images can be opened at original size',
+      'Free, no sign-up, no X account needed',
+      'Public posts only',
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: t.breadcrumbHome,
+        item: `${SITE_URL}${homePath}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: t.breadcrumbCurrent,
+        item: canonicalUrl,
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: t.faq.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  },
+];
+---
+<Layout title={t.title} description={t.description} path={pagePath} locale={locale} jsonLd={jsonLd}>
+<div class="wrap">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href={homePath}>{t.breadcrumbHome}</a>
+    <span>/</span>
+    <a href={`${homePath}#cat-video`}>{t.breadcrumbCategory}</a>
+    <span>/</span>
+    <span aria-current="page">{t.breadcrumbCurrent}</span>
+  </nav>
+
+  <span class="pill"><span class="dot"></span> {t.pill}</span>
+  <h1 style="margin-top:14px">{t.h1}</h1>
+  <p class="dek">{t.dek}</p>
+
+  <section class="xv-panel">
+    <label class="xv-label" for="xvInput">{t.inputLabel}</label>
+    <div class="xv-row">
+      <input
+        id="xvInput"
+        type="text"
+        class="xv-input"
+        placeholder={t.inputPlaceholder}
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" id="xvGoBtn" class="btn btn-grad">{t.resolveBtn}</button>
+    </div>
+    <div class="xv-tools-row">
+      <button type="button" id="xvSampleBtn" class="chip">{t.sampleBtn}</button>
+      <button type="button" id="xvClearBtn" class="chip">{t.clearBtn}</button>
+    </div>
+    <p id="xvStatus" class="xv-status" role="status" aria-live="polite"></p>
+    <div id="xvResults"></div>
+    <div id="xvHistory" class="xv-history"></div>
+    <p class="xv-privacy">{t.privacyNote}</p>
+  </section>
+
+  <section class="faq">
+    <h2>{t.faqHeading}</h2>
+    {t.faq.map((item) => (
+      <details>
+        <summary>{item.question} <span>+</span></summary>
+        <p>{item.answer}</p>
+      </details>
+    ))}
+  </section>
+
+  {relatedTools.length > 0 && (
+    <section class="related-section">
+      <h2>{t.relatedHeading}</h2>
+      <div class="related-grid">
+        {relatedTools.map((tool) => (
+          <a class="related-card" href={getLocalizedPath(tool.path, locale)}>
+            <strong>{tool.copy[locale].name}</strong>
+            <span>{tool.copy[locale].description}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <Subscribe locale={locale} />
+</div>
+
+<script
+  id="xvAppConfig"
+  type="application/json"
+  set:html={JSON.stringify({
+    resolving: t.resolving,
+    foundFormat: t.foundFormat,
+    videoLabel: t.videoLabel,
+    imageLabel: t.imageLabel,
+    quotedPrefix: t.quotedPrefix,
+    copyBtn: t.copyBtn,
+    copiedBtn: t.copiedBtn,
+    openOriginalBtn: t.openOriginalBtn,
+    downloading: t.downloading,
+    downloadedBtn: t.downloadedBtn,
+    historyLabel: t.historyLabel,
+    errors: t.errors,
+  })}
+/>
+
+<script>
+  import {
+    parseTweetId,
+    extractFromFx,
+    extractFromVx,
+    formatBytes,
+    formatDuration,
+    estimateBytes,
+    originalPhotoUrl,
+    buildDownloadFilename,
+    type XResolvedPost,
+    type XVideoFormat,
+  } from '../lib/x-video.ts';
+
+  const cfgEl = document.getElementById('xvAppConfig');
+  const cfg = cfgEl ? JSON.parse(cfgEl.textContent || '{}') : {};
+  const SAMPLE_URL = 'https://x.com/zahT3zuo/status/2127988198144127098';
+  const HISTORY_KEY = 'xv-history';
+
+  const input = document.getElementById('xvInput') as HTMLInputElement;
+  const goBtn = document.getElementById('xvGoBtn') as HTMLButtonElement;
+  const statusEl = document.getElementById('xvStatus') as HTMLElement;
+  const resultsEl = document.getElementById('xvResults') as HTMLElement;
+  const historyEl = document.getElementById('xvHistory') as HTMLElement;
+
+  function setStatus(msg: string, isErr = false) {
+    statusEl.textContent = msg || '';
+    statusEl.classList.toggle('xv-error', isErr);
+  }
+
+  async function fetchJson(url: string) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+
+  // FxTwitter first (gives every quality); vxTwitter as fallback (top quality only).
+  // If FxTwitter returns the post but it has no media, report that directly
+  // instead of asking the fallback about a post we know has no video.
+  async function resolvePost(id: string): Promise<XResolvedPost> {
+    try {
+      const d = await fetchJson('https://api.fxtwitter.com/status/' + id);
+      const out = extractFromFx(d.tweet);
+      if (out.videos.length || out.photos.length) return out;
+      if (d.tweet) return out;
+    } catch (e) {
+      /* fall through to vxTwitter */
+    }
+    const d = await fetchJson('https://api.vxtwitter.com/Twitter/status/' + id);
+    return extractFromVx(d);
+  }
+
+  async function downloadVideo(
+    format: XVideoFormat,
+    filename: string,
+    btn: HTMLButtonElement,
+    bar: HTMLElement,
+  ) {
+    const old = btn.textContent || '';
+    btn.disabled = true;
+    btn.textContent = cfg.downloading || 'Downloading…';
+    bar.style.display = 'block';
+    const fill = bar.firstElementChild as HTMLElement;
+    try {
+      const r = await fetch(format.url);
+      if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+      const total = Number(r.headers.get('content-length')) || 0;
+      const reader = r.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          got += value.length;
+        }
+        if (total) fill.style.width = Math.round((got / total) * 100) + '%';
+        btn.textContent =
+          (cfg.downloading || 'Downloading') +
+          ' ' +
+          formatBytes(got) +
+          (total ? ' / ' + formatBytes(total) : '');
+      }
+      const blob = new Blob(chunks as BlobPart[], { type: 'video/mp4' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      btn.textContent = cfg.downloadedBtn || 'Downloaded ✓';
+    } catch (e) {
+      window.open(format.url, '_blank', 'noopener');
+      btn.textContent = old;
+      setStatus(cfg.errors?.downloadFailed || '', true);
+    } finally {
+      btn.disabled = false;
+      setTimeout(() => {
+        bar.style.display = 'none';
+        fill.style.width = '0';
+      }, 800);
+    }
+  }
+
+  function el(tag: string, className: string, text?: string) {
+    const n = document.createElement(tag);
+    n.className = className;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function render(id: string, data: XResolvedPost) {
+    resultsEl.innerHTML = '';
+    if (!data.videos.length && !data.photos.length) {
+      setStatus(cfg.errors?.noMedia || '', true);
+      return;
+    }
+    setStatus(
+      String(cfg.foundFormat || '')
+        .replace('{videos}', String(data.videos.length))
+        .replace('{photos}', String(data.photos.length)),
+    );
+
+    data.videos.forEach((v, i) => {
+      const card = el('div', 'xv-card');
+      const meta = el('div', 'xv-meta');
+      const strong = document.createElement('strong');
+      strong.textContent = '@' + (data.author || '?');
+      meta.appendChild(strong);
+      const label =
+        ' ' +
+        (v.quoted ? (cfg.quotedPrefix || '') + ' ' : '') +
+        (cfg.videoLabel || 'Video') +
+        (data.videos.length > 1 ? ' ' + (i + 1) : '') +
+        (v.duration ? ' · ' + formatDuration(v.duration) : '');
+      meta.appendChild(document.createTextNode(label));
+      if (data.text) {
+        meta.appendChild(document.createElement('br'));
+        meta.appendChild(document.createTextNode(data.text.slice(0, 140)));
+      }
+      card.appendChild(meta);
+
+      const vid = document.createElement('video');
+      vid.className = 'xv-preview';
+      vid.controls = true;
+      vid.preload = 'metadata';
+      vid.playsInline = true;
+      if (v.thumbnail) vid.poster = v.thumbnail;
+      // Preview with the lowest quality to save bandwidth.
+      vid.src = v.formats[v.formats.length - 1].url;
+      card.appendChild(vid);
+
+      const bar = el('div', 'xv-progress');
+      bar.appendChild(document.createElement('div'));
+      const qs = el('div', 'xv-qualities');
+      v.formats.forEach((f, fi) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = fi === 0 ? 'btn btn-grad xv-qbtn' : 'btn btn-ghost xv-qbtn';
+        const est = estimateBytes(f.bitrate, v.duration);
+        b.textContent =
+          (f.width && f.height ? f.width + '×' + f.height : 'MP4') +
+          (est ? ' · ≈' + formatBytes(est) : '');
+        const name = buildDownloadFilename(data.author, id, f, i, data.videos.length);
+        b.onclick = () => downloadVideo(f, name, b, bar);
+        qs.appendChild(b);
+      });
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'btn btn-ghost xv-qbtn';
+      copy.textContent = cfg.copyBtn || 'Copy direct link';
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(v.formats[0].url);
+          copy.textContent = cfg.copiedBtn || 'Copied ✓';
+        } catch (e) {
+          window.prompt('', v.formats[0].url);
+        }
+      };
+      qs.appendChild(copy);
+      card.appendChild(qs);
+      card.appendChild(bar);
+      resultsEl.appendChild(card);
+    });
+
+    data.photos.forEach((p, i) => {
+      const card = el('div', 'xv-card');
+      const meta = el('div', 'xv-meta');
+      const strong = document.createElement('strong');
+      strong.textContent = '@' + (data.author || '?');
+      meta.appendChild(strong);
+      meta.appendChild(
+        document.createTextNode(
+          ' ' +
+            (p.quoted ? (cfg.quotedPrefix || '') + ' ' : '') +
+            (cfg.imageLabel || 'Image') +
+            ' ' +
+            (i + 1),
+        ),
+      );
+      card.appendChild(meta);
+      const img = document.createElement('img');
+      img.className = 'xv-preview';
+      img.src = p.url;
+      img.loading = 'lazy';
+      img.alt = '';
+      card.appendChild(img);
+      const qs = el('div', 'xv-qualities');
+      const a = document.createElement('a');
+      a.href = originalPhotoUrl(p.url);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-ghost xv-qbtn';
+      b.textContent = cfg.openOriginalBtn || 'Open original';
+      a.appendChild(b);
+      qs.appendChild(a);
+      card.appendChild(qs);
+      resultsEl.appendChild(card);
+    });
+  }
+
+  function saveHistory(url: string) {
+    try {
+      const h = (JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') as string[]).filter(
+        (u) => u !== url,
+      );
+      h.unshift(url);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 8)));
+      renderHistory();
+    } catch (e) {
+      /* localStorage unavailable */
+    }
+  }
+
+  function renderHistory() {
+    try {
+      const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') as string[];
+      historyEl.innerHTML = '';
+      if (!h.length) return;
+      historyEl.appendChild(el('span', 'xv-history-label', cfg.historyLabel || 'Recent:'));
+      h.forEach((u) => {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.textContent = u;
+        a.onclick = (e) => {
+          e.preventDefault();
+          input.value = u;
+          run();
+        };
+        historyEl.appendChild(a);
+      });
+    } catch (e) {
+      /* localStorage unavailable */
+    }
+  }
+
+  async function run() {
+    const raw = input.value.trim();
+    const id = parseTweetId(raw);
+    if (!id) {
+      setStatus(cfg.errors?.badId || '', true);
+      return;
+    }
+    goBtn.disabled = true;
+    resultsEl.innerHTML = '';
+    setStatus(cfg.resolving || 'Resolving…');
+    try {
+      const data = await resolvePost(id);
+      render(id, data);
+      if (data.videos.length || data.photos.length) {
+        saveHistory(raw.startsWith('http') ? raw : 'https://x.com/i/status/' + id);
+      }
+    } catch (e) {
+      setStatus(cfg.errors?.apiFailed || '', true);
+    } finally {
+      goBtn.disabled = false;
+    }
+  }
+
+  goBtn.addEventListener('click', run);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') run();
+  });
+  input.addEventListener('paste', () => setTimeout(run, 50));
+  document.getElementById('xvSampleBtn')?.addEventListener('click', () => {
+    input.value = SAMPLE_URL;
+    run();
+  });
+  document.getElementById('xvClearBtn')?.addEventListener('click', () => {
+    input.value = '';
+    resultsEl.innerHTML = '';
+    setStatus('');
+    input.focus();
+  });
+  renderHistory();
+</script>
+
+<style>
+  .xv-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+    margin: 22px 0 8px;
+    max-width: 820px;
+  }
+  .xv-label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .xv-row { display: flex; gap: 8px; }
+  .xv-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    outline: none;
+  }
+  .xv-input:focus { border-color: var(--brand); }
+  .xv-tools-row { display: flex; gap: 8px; margin-top: 10px; }
+  .xv-status { margin: 14px 2px 0; font-size: 14px; color: var(--muted); min-height: 20px; line-height: 1.6; }
+  .xv-status.xv-error { color: #e0245e; }
+  .xv-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 14px;
+    background: var(--surface-subtle);
+  }
+  .xv-meta { font-size: 14px; color: var(--muted); margin-bottom: 10px; line-height: 1.6; word-break: break-word; }
+  .xv-meta strong { color: var(--ink); }
+  .xv-preview {
+    width: 100%;
+    max-height: 420px;
+    border-radius: var(--radius-md);
+    background: #000;
+    display: block;
+    object-fit: contain;
+  }
+  .xv-qualities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .xv-qbtn { padding: 8px 14px; font-size: 14px; }
+  .xv-progress {
+    height: 6px;
+    background: var(--line);
+    border-radius: 3px;
+    margin-top: 12px;
+    overflow: hidden;
+    display: none;
+  }
+  .xv-progress > div { height: 100%; width: 0; background: var(--brand); transition: width 0.15s; }
+  .xv-history { margin-top: 18px; font-size: 13px; color: var(--muted); }
+  .xv-history a { display: block; padding: 3px 0; word-break: break-all; }
+  .xv-privacy { margin: 18px 2px 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  @media (max-width: 560px) {
+    .xv-row { flex-direction: column; }
+  }
+</style>
+</Layout>
