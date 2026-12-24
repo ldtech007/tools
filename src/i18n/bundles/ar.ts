@@ -528,9 +528,10 @@ export const ar: LocaleBundle = {
     videoLabel: 'فيديو',
     imageLabel: 'صورة',
     quotedPrefix: 'المنشور المقتبس:',
-    copyBtn: 'نسخ رابط أعلى جودة',
+    copyBtn: 'نسخ الرابط المباشر',
     copiedBtn: 'تم النسخ ✓',
     openOriginalBtn: 'فتح الصورة الأصلية',
+    downloadBtn: 'تحميل الفيديو',
     downloading: 'جارٍ التحميل',
     downloadedBtn: 'تم التحميل ✓',
     errors: {
