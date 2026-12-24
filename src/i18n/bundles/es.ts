@@ -537,9 +537,10 @@ y convertirlo a VTT o ASS.
     videoLabel: 'Video',
     imageLabel: 'Imagen',
     quotedPrefix: 'Publicación citada:',
-    copyBtn: 'Copiar enlace de máxima calidad',
+    copyBtn: 'Copiar enlace directo',
     copiedBtn: 'Copiado ✓',
     openOriginalBtn: 'Abrir imagen original',
+    downloadBtn: 'Descargar video',
     downloading: 'Descargando',
     downloadedBtn: 'Descargado ✓',
     errors: {
