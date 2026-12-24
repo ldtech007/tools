@@ -146,6 +146,7 @@ const jsonLd = [
     copyBtn: t.copyBtn,
     copiedBtn: t.copiedBtn,
     openOriginalBtn: t.openOriginalBtn,
+    downloadBtn: t.downloadBtn,
     downloading: t.downloading,
     downloadedBtn: t.downloadedBtn,
     historyLabel: t.historyLabel,
@@ -342,33 +343,58 @@ const jsonLd = [
 
       const bar = el('div', 'xv-progress');
       bar.appendChild(document.createElement('div'));
+      // Pick a quality first, then one explicit download button — tapping a
+      // resolution no longer starts a download by accident.
+      let selected = 0;
       const qs = el('div', 'xv-qualities');
+      const qbtns: HTMLButtonElement[] = [];
+      const dl = document.createElement('button');
+      dl.type = 'button';
+      dl.className = 'btn btn-grad xv-dlbtn';
+      dl.textContent = cfg.downloadBtn || 'Download video';
+      const paintSelection = () => {
+        qbtns.forEach((b, bi) => {
+          b.className = (bi === selected ? 'btn btn-grad' : 'btn btn-ghost') + ' xv-qbtn';
+          b.setAttribute('aria-pressed', bi === selected ? 'true' : 'false');
+        });
+      };
       v.formats.forEach((f, fi) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = fi === 0 ? 'btn btn-grad xv-qbtn' : 'btn btn-ghost xv-qbtn';
         const est = estimateBytes(f.bitrate, v.duration);
         b.textContent =
           (f.width && f.height ? f.width + '×' + f.height : 'MP4') +
           (est ? ' · ≈' + formatBytes(est) : '');
-        const name = buildDownloadFilename(data.author, id, f, i, data.videos.length);
-        b.onclick = () => downloadVideo(f, name, b, bar);
+        b.onclick = () => {
+          selected = fi;
+          paintSelection();
+          if (!dl.disabled) dl.textContent = cfg.downloadBtn || 'Download video';
+        };
+        qbtns.push(b);
         qs.appendChild(b);
       });
+      paintSelection();
+      dl.onclick = () => {
+        const f = v.formats[selected];
+        const name = buildDownloadFilename(data.author, id, f, i, data.videos.length);
+        downloadVideo(f, name, dl, bar);
+      };
       const copy = document.createElement('button');
       copy.type = 'button';
       copy.className = 'btn btn-ghost xv-qbtn';
       copy.textContent = cfg.copyBtn || 'Copy direct link';
       copy.onclick = async () => {
+        const url = v.formats[selected].url;
         try {
-          await navigator.clipboard.writeText(v.formats[0].url);
+          await navigator.clipboard.writeText(url);
           copy.textContent = cfg.copiedBtn || 'Copied ✓';
         } catch (e) {
-          window.prompt('', v.formats[0].url);
+          window.prompt('', url);
         }
       };
       qs.appendChild(copy);
       card.appendChild(qs);
+      card.appendChild(dl);
       card.appendChild(bar);
       resultsEl.appendChild(card);
     });
@@ -561,6 +587,7 @@ const jsonLd = [
   }
   .xv-qualities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .xv-qbtn { padding: 8px 14px; font-size: 14px; }
+  .xv-dlbtn { width: 100%; margin-top: 12px; padding: 12px 16px; font-size: 16px; }
   .xv-progress {
     height: 6px;
     background: var(--line);
