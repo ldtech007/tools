@@ -537,7 +537,7 @@ und konvertieren Sie nach VTT oder ASS.
       badId: 'Das sieht nicht nach einem Beitragslink aus. Bitte den vollständigen Link einfügen, z. B. x.com/nutzername/status/1234567890.',
       noMedia: 'Dieser Beitrag enthält weder Video noch Bild — oder er ist privat bzw. gelöscht. Nur öffentliche Beiträge lassen sich herunterladen.',
       apiFailed: 'Auflösung fehlgeschlagen. Der Beitrag ist möglicherweise gelöscht oder privat, oder der Abfragedienst ist vorübergehend nicht verfügbar. Bitte kurz warten und erneut versuchen.',
-      downloadFailed: 'Der Download auf der Seite ist fehlgeschlagen, daher wurde der Direktlink geöffnet — Rechtsklick aufs Video und „Video speichern unter“ wählen.',
+      downloadFailed: 'Der Download auf der Seite ist fehlgeschlagen, daher wurde der Download-Link geöffnet — Video auf dieser Seite speichern.',
     },
     privacyNote:
       'So funktioniert es: Die Beitrags-ID aus Ihrem Link wird an die öffentlichen Abfragedienste FxTwitter / vxTwitter gesendet, um die Videodatei zu finden; das Video selbst wird direkt von X (video.twimg.com) heruntergeladen. Wir speichern Ihre Links nicht, und ein X-Konto oder Login ist nicht nötig. Nur öffentliche Beiträge funktionieren. Bitte nur für den privaten Gebrauch herunterladen und die Rechte des Erstellers respektieren.',
