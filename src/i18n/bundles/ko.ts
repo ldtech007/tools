@@ -527,9 +527,10 @@ VTT나 ASS로 변환해 보세요.
     videoLabel: '동영상',
     imageLabel: '이미지',
     quotedPrefix: '인용 게시물의',
-    copyBtn: '최고 화질 링크 복사',
+    copyBtn: '직접 링크 복사',
     copiedBtn: '복사됨 ✓',
     openOriginalBtn: '원본 이미지 열기',
+    downloadBtn: '동영상 다운로드',
     downloading: '다운로드 중',
     downloadedBtn: '다운로드 완료 ✓',
     errors: {
