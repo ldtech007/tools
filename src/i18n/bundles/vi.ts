@@ -540,7 +540,7 @@ và chuyển sang VTT hoặc ASS.
       downloadFailed: 'Tải trong trang thất bại nên liên kết tải xuống đã được mở — hãy lưu video từ trang đó.',
     },
     privacyNote:
-      'Cách hoạt động: ID bài đăng trong liên kết của bạn được gửi tới dịch vụ tra cứu công khai FxTwitter / vxTwitter để tìm tệp video, còn video được tải trực tiếp từ X (video.twimg.com). Chúng tôi không lưu liên kết của bạn và không cần tài khoản X hay đăng nhập. Chỉ bài đăng công khai mới hoạt động. Hãy tải cho mục đích cá nhân và tôn trọng quyền của người tạo gốc.',
+      'Cách hoạt động: ID bài đăng trong liên kết của bạn được gửi tới dịch vụ tra cứu công khai FxTwitter / vxTwitter để tìm tệp video, còn video được tải trực tiếp từ X (video.twimg.com), hoặc qua trang này nếu mạng của bạn không tới được CDN của X. Chúng tôi không lưu liên kết của bạn hay video và không cần tài khoản X hay đăng nhập. Chỉ bài đăng công khai mới hoạt động. Hãy tải cho mục đích cá nhân và tôn trọng quyền của người tạo gốc.',
     faqHeading: 'Câu hỏi thường gặp',
     faq: [
       {
