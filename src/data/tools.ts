@@ -1,6 +1,6 @@
 import { SUPPORTED_LOCALES, type Locale } from '../i18n/locales.ts';
 
-export type ToolCategoryId = 'subtitles' | 'dev' | 'pdf' | 'image';
+export type ToolCategoryId = 'subtitles' | 'dev' | 'pdf' | 'image' | 'video';
 
 export interface CategoryLabel {
   label: string;
@@ -102,6 +102,23 @@ export const CATEGORIES: CategoryMeta[] = [
       ru: { label: 'Изображения и GIF', shortLabel: 'Графика' },
       ar: { label: 'الصور و GIF', shortLabel: 'الصور' },
       vi: { label: 'Hình ảnh & GIF', shortLabel: 'Hình ảnh' },
+    },
+  },
+  {
+    id: 'video',
+    copy: {
+      en: { label: 'Video Tools', shortLabel: 'Video' },
+      zh: { label: '视频工具', shortLabel: '视频' },
+      'zh-tw': { label: '影片工具', shortLabel: '影片' },
+      ja: { label: '動画ツール', shortLabel: '動画' },
+      ko: { label: '동영상 도구', shortLabel: '동영상' },
+      es: { label: 'Herramientas de video', shortLabel: 'Video' },
+      fr: { label: 'Outils vidéo', shortLabel: 'Vidéo' },
+      de: { label: 'Video-Werkzeuge', shortLabel: 'Video' },
+      pt: { label: 'Ferramentas de vídeo', shortLabel: 'Vídeo' },
+      ru: { label: 'Инструменты для видео', shortLabel: 'Видео' },
+      ar: { label: 'أدوات الفيديو', shortLabel: 'فيديو' },
+      vi: { label: 'Công cụ video', shortLabel: 'Video' },
     },
   },
 ];
@@ -445,6 +462,90 @@ export const TOOLS: ToolEntry[] = [
         shortName: 'Timestamp',
         description: 'Tự nhận diện Unix timestamp 10/13/16/19 chữ số hoặc ngày ISO và quy đổi múi giờ tức thì trên trình duyệt.',
         cta: 'Mở công cụ →',
+      },
+    },
+  },
+  {
+    id: 'x-video-downloader',
+    slug: 'x-video-downloader',
+    path: '/x-video-downloader/',
+    category: 'video',
+    status: 'live',
+    tags: ['X', 'Twitter', 'MP4'],
+    keywords: ['twitter video downloader', 'x video downloader', 'download twitter video', 'download x video', 'save twitter video', 'mp4', '推特视频下载', 'x视频下载', 'twitter影片下載', 'x影片下載', 'ツイッター動画保存', 'x動画ダウンロード', '트위터 동영상 다운로드', 'descargar video de twitter', 'descargar video de x', 'télécharger vidéo twitter', 'télécharger vidéo x', 'twitter video herunterladen', 'baixar vídeo do twitter', 'baixar vídeo do x', 'скачать видео из твиттера', 'скачать видео x', 'تحميل فيديو تويتر', 'تحميل فيديو x', 'tải video twitter', 'tải video x'],
+    applicationCategory: 'MultimediaApplication',
+    copy: {
+      en: {
+        name: 'X (Twitter) Video Downloader',
+        shortName: 'X Video Downloader',
+        description: 'Paste an X (Twitter) post link and download its video as MP4 in every available quality, up to 1080p. Free, no sign-up.',
+        cta: 'Open downloader →',
+      },
+      zh: {
+        name: 'X (Twitter) 视频下载',
+        shortName: 'X 视频下载',
+        description: '粘贴 X（Twitter）帖子链接，下载帖内视频的各清晰度 MP4，最高 1080p。免费、免登录。',
+        cta: '打开下载工具 →',
+      },
+      'zh-tw': {
+        name: 'X (Twitter) 影片下載',
+        shortName: 'X 影片下載',
+        description: '貼上 X（Twitter）貼文連結，下載貼文內影片的各畫質 MP4，最高 1080p。免費、免登入。',
+        cta: '開啟下載工具 →',
+      },
+      ja: {
+        name: 'X (Twitter) 動画ダウンロード',
+        shortName: 'X 動画保存',
+        description: 'X（Twitter）の投稿リンクを貼るだけで、動画を最大1080pまでの各画質MP4で保存できます。無料・登録不要。',
+        cta: 'ダウンローダーを開く →',
+      },
+      ko: {
+        name: 'X (Twitter) 동영상 다운로드',
+        shortName: 'X 동영상 다운로드',
+        description: 'X(Twitter) 게시물 링크를 붙여넣으면 동영상을 최대 1080p까지 화질별 MP4로 다운로드할 수 있습니다. 무료, 로그인 불필요.',
+        cta: '다운로더 열기 →',
+      },
+      es: {
+        name: 'Descargar videos de X (Twitter)',
+        shortName: 'Videos de X',
+        description: 'Pega el enlace de una publicación de X (Twitter) y descarga su video en MP4 en todas las calidades disponibles, hasta 1080p. Gratis y sin registro.',
+        cta: 'Abrir descargador →',
+      },
+      fr: {
+        name: 'Télécharger une vidéo X (Twitter)',
+        shortName: 'Vidéo X',
+        description: 'Collez le lien d’un post X (Twitter) et téléchargez sa vidéo en MP4 dans toutes les qualités disponibles, jusqu’en 1080p. Gratuit, sans inscription.',
+        cta: 'Ouvrir le téléchargeur →',
+      },
+      de: {
+        name: 'X (Twitter) Video herunterladen',
+        shortName: 'X Video Download',
+        description: 'Link zu einem X-(Twitter-)Beitrag einfügen und das Video als MP4 in allen verfügbaren Qualitäten bis 1080p herunterladen. Kostenlos, ohne Anmeldung.',
+        cta: 'Downloader öffnen →',
+      },
+      pt: {
+        name: 'Baixar vídeo do X (Twitter)',
+        shortName: 'Vídeo do X',
+        description: 'Cole o link de uma publicação do X (Twitter) e baixe o vídeo em MP4 em todas as qualidades disponíveis, até 1080p. Grátis e sem cadastro.',
+        cta: 'Abrir baixador →',
+      },
+      ru: {
+        name: 'Скачать видео из X (Twitter)',
+        shortName: 'Видео из X',
+        description: 'Вставьте ссылку на пост в X (Twitter) и скачайте видео в MP4 во всех доступных качествах, до 1080p. Бесплатно и без регистрации.',
+        cta: 'Открыть загрузчик →',
+      },
+      ar: {
+        name: 'تحميل فيديو X (Twitter)',
+        shortName: 'فيديو X',
+        description: 'الصق رابط منشور على X (Twitter) وحمّل الفيديو بصيغة MP4 بكل الجودات المتاحة حتى 1080p. مجاناً ودون تسجيل.',
+        cta: 'فتح أداة التحميل ←',
+      },
+      vi: {
+        name: 'Tải video X (Twitter)',
+        shortName: 'Tải video X',
+        description: 'Dán liên kết bài đăng X (Twitter) và tải video MP4 ở mọi chất lượng có sẵn, tối đa 1080p. Miễn phí, không cần đăng nhập.',
+        cta: 'Mở công cụ tải →',
       },
     },
   },
