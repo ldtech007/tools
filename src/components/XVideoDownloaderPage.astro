@@ -420,6 +420,13 @@ const jsonLd = [
       setStatus(cfg.errors?.badId || '', true);
       return;
     }
+    // Keep the address bar shareable: ?url=<post link> reopens this result.
+    try {
+      const share = new URL(window.location.href);
+      share.searchParams.set('url', raw.startsWith('http') ? raw : 'https://x.com/i/status/' + id);
+      share.searchParams.delete('id');
+      window.history.replaceState(null, '', share);
+    } catch (e) {}
     goBtn.disabled = true;
     resultsEl.innerHTML = '';
     setStatus(cfg.resolving || 'Resolving…');
@@ -452,6 +459,17 @@ const jsonLd = [
     input.focus();
   });
   renderHistory();
+
+  // Prefill from ?url=<post link> (or ?id=<post id>) and resolve immediately,
+  // so shared/bot reply links open straight on the download buttons.
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const prefill = params.get('url') || params.get('id') || '';
+    if (prefill && parseTweetId(prefill)) {
+      input.value = prefill;
+      run();
+    }
+  } catch (e) {}
 </script>
 
 <!-- is:global: result cards are created dynamically in JS, so Astro scoped
