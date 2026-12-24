@@ -528,9 +528,10 @@ và chuyển sang VTT hoặc ASS.
     videoLabel: 'Video',
     imageLabel: 'Ảnh',
     quotedPrefix: 'Bài được trích dẫn:',
-    copyBtn: 'Sao chép liên kết chất lượng cao nhất',
+    copyBtn: 'Sao chép liên kết trực tiếp',
     copiedBtn: 'Đã sao chép ✓',
     openOriginalBtn: 'Mở ảnh gốc',
+    downloadBtn: 'Tải video',
     downloading: 'Đang tải',
     downloadedBtn: 'Đã tải ✓',
     errors: {
