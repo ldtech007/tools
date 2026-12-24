@@ -537,7 +537,7 @@ et de convertir en VTT ou ASS.
       badId: 'Cela ne ressemble pas à un lien de post. Collez le lien complet, par ex. x.com/utilisateur/status/1234567890.',
       noMedia: 'Ce post ne contient ni vidéo ni image, ou il est privé ou supprimé. Seuls les posts publics peuvent être téléchargés.',
       apiFailed: 'La résolution a échoué. Le post est peut-être supprimé ou privé, ou le service de consultation est temporairement indisponible. Réessayez dans un instant.',
-      downloadFailed: 'Le téléchargement dans la page a échoué, le lien direct a donc été ouvert : faites un clic droit sur la vidéo et choisissez « Enregistrer la vidéo sous ».',
+      downloadFailed: 'Le téléchargement dans la page a échoué, le lien de téléchargement a donc été ouvert : enregistrez la vidéo depuis cette page.',
     },
     privacyNote:
       'Fonctionnement : l’ID du post contenu dans votre lien est envoyé aux services publics de consultation FxTwitter / vxTwitter pour localiser le fichier vidéo, et la vidéo elle-même se télécharge directement depuis X (video.twimg.com). Nous ne conservons pas vos liens et aucun compte X ni connexion n’est nécessaire. Posts publics uniquement. Téléchargez pour un usage personnel et respectez les droits du créateur.',
