@@ -35,10 +35,10 @@ export const zh: LocaleBundle = {
     home: {
       title: '免费好用的浏览器在线工具 — ldtiger 工具箱',
       description:
-        '免费、轻巧的在线小工具，全程在浏览器本地运行——无需上传文件、免注册、免安装。支持 SRT/VTT/ASS 字幕转换与合并、Unix 时间戳转换等常用工具。',
+        '免费、轻巧的在线小工具，文件类工具在浏览器本地处理、文件不上传，免注册、免安装。支持 SRT/VTT/ASS 字幕转换与合并、Unix 时间戳转换、X 视频下载等常用工具。',
       pill: '免费 · 免登录 · 文件不上传',
       h1: '打开浏览器就能用的小工具',
-      dek: '这里的所有工具都在你的浏览器本地运行，文件绝不会上传到服务器。无论是未公开的视频素材还是私人文件，都能放心处理，而且打开即用，无需安装任何软件。',
+      dek: '这里的文件类工具都在你的浏览器本地处理，文件绝不会上传到服务器，未公开的素材和私人文件都能放心用。打开即用，无需安装，也不用注册。',
       allLabel: '全部工具',
       favLabel: '已收藏',
       addFavLabel: '收藏工具',
@@ -514,5 +514,60 @@ export const zh: LocaleBundle = {
       },
     ],
     relatedHeading: '更多纯本地工具',
+  },
+  xVideo: {
+    title: 'X (Twitter) 视频下载 — 免费保存 MP4 到本地',
+    description:
+      '下载 X（Twitter）帖子里的视频，各清晰度 MP4 任选，最高 1080p。粘贴帖子链接，选清晰度即可保存。免费、免登录，仅支持公开帖子。',
+    pill: '免费 · 免登录 · 公开帖子',
+    h1: 'X (Twitter) 视频下载',
+    dek: '粘贴 X（Twitter）帖子链接，就能把帖内视频下载为 MP4——所有可用清晰度都会列出，从适合转发的省流量小文件到完整的 1080p。引用帖里的视频和帖内图片也会一起列出。',
+    breadcrumbHome: '首页',
+    breadcrumbCategory: '视频工具',
+    breadcrumbCurrent: 'X 视频下载',
+    inputLabel: 'X（Twitter）帖子链接',
+    inputPlaceholder: 'https://x.com/用户名/status/1234567890',
+    resolveBtn: '解析视频',
+    resolving: '解析中…',
+    sampleBtn: '试一下示例帖子',
+    clearBtn: '清空',
+    historyLabel: '最近解析：',
+    foundFormat: '找到 {videos} 个视频、{photos} 张图片。点清晰度按钮直接下载，最高清在最前。',
+    videoLabel: '视频',
+    imageLabel: '图片',
+    quotedPrefix: '引用帖的',
+    copyBtn: '复制最高清直链',
+    copiedBtn: '已复制 ✓',
+    openOriginalBtn: '打开原图',
+    downloading: '下载中',
+    downloadedBtn: '已下载 ✓',
+    errors: {
+      badId: '没认出帖子链接，粘贴完整的链接试试，形如 x.com/用户名/status/1234567890。',
+      noMedia: '这条帖子没有视频或图片，或者帖子是私密/已删除。只有公开帖子可以下载。',
+      apiFailed: '解析失败：帖子可能已删除或私密，也可能是查询服务暂时不可用。稍等片刻再试。',
+      downloadFailed: '页面内下载失败，已改为打开直链——在视频上右键选「视频另存为」即可保存。',
+    },
+    privacyNote:
+      '工作原理：链接里的帖子 ID 会发送给公开的 FxTwitter / vxTwitter 查询服务来定位视频文件，视频本身直接从 X（video.twimg.com）下载。我们不存储你粘贴的链接，也不需要 X 账号或登录。仅支持公开帖子。下载请自用，并尊重原作者的版权。',
+    faqHeading: '常见问题',
+    faq: [
+      {
+        question: '怎么下载 X（Twitter）上的视频？',
+        answer: '复制帖子链接（分享 → 复制链接），粘贴到上面，选一个清晰度，MP4 就直接保存到你的设备。不用装 App，不用 X 账号，也不用注册。',
+      },
+      {
+        question: '选哪个清晰度好？',
+        answer: '第一个按钮是这条帖子能提供的最高清晰度，最高 1080p，每个选项旁都标了预估文件大小。只是想转发到聊天里的话，选小一点的档位更省流量。',
+      },
+      {
+        question: '为什么提示帖子没有视频？',
+        answer: '只有公开帖子能解析。私密账号、已删除的帖子、纯文字帖子都不行。如果视频在引用帖里，这里也会一并列出。',
+      },
+      {
+        question: '下载 X 上的视频合规吗？',
+        answer: '下载下来自己离线看一般没问题，但视频版权仍归原作者。不要未经许可转载或商用。',
+      },
+    ],
+    relatedHeading: '更多免费工具',
   },
 };
