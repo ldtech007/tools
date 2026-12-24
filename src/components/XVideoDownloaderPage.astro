@@ -454,7 +454,9 @@ const jsonLd = [
   renderHistory();
 </script>
 
-<style>
+<!-- is:global: result cards are created dynamically in JS, so Astro scoped
+     styles (data-astro-cid) would not apply to them. xv- prefix is unique. -->
+<style is:global>
   .xv-panel {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -493,7 +495,8 @@ const jsonLd = [
   .xv-meta strong { color: var(--ink); }
   .xv-preview {
     width: 100%;
-    max-height: 420px;
+    max-width: 100%;
+    max-height: min(420px, 60vh);
     border-radius: var(--radius-md);
     background: #000;
     display: block;
@@ -515,6 +518,9 @@ const jsonLd = [
   .xv-privacy { margin: 18px 2px 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
   @media (max-width: 560px) {
     .xv-row { flex-direction: column; }
+    .xv-panel { padding: 14px; }
+    .xv-card { padding: 12px; }
+    .xv-preview { max-height: 52vh; }
   }
 </style>
 </Layout>
