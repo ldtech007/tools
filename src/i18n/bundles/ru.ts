@@ -528,9 +528,10 @@ export const ru: LocaleBundle = {
     videoLabel: 'Видео',
     imageLabel: 'Изображение',
     quotedPrefix: 'Цитируемый пост:',
-    copyBtn: 'Скопировать ссылку на лучшее качество',
+    copyBtn: 'Копировать прямую ссылку',
     copiedBtn: 'Скопировано ✓',
     openOriginalBtn: 'Открыть оригинал изображения',
+    downloadBtn: 'Скачать видео',
     downloading: 'Скачивание',
     downloadedBtn: 'Скачано ✓',
     errors: {
